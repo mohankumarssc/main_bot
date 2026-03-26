@@ -1,0 +1,39 @@
+DATE_END   = pd.Timestamp("2025-08-20")DATE_END   = pd.Timestamp("2025-08-20")
+DATE_END = pd.Timestamp("2025-08-20")
+
+
+Here is the analysis of the best trades based on the Calmar Ratio (total profit divided by maximum drawdown), a key professional metric:
+
+BTCUSD Best Strategy by Calmar Ratio
+Parameters: ma_fast=10, ma_slow=30, ema_pullback=26, rsi_thr=50, atr_trail=1.5
+
+Total Profit: $50,450.53
+
+Total Trades: 622
+
+Win Rate: 55.79%
+
+Profit Factor: 4.62
+
+Max Drawdown: 556.85
+
+Average Trade: 81.11
+
+Calmar Ratio: 90.60 (excellent risk-adjusted return)
+
+XAUUSD Best Strategy by Calmar Ratio
+Parameters: ma_fast=10, ma_slow=30, ema_pullback=26, rsi_thr=48, atr_trail=1.8
+
+Total Profit: $571.67
+
+Total Trades: 405
+
+Win Rate: 59.75%
+
+Profit Factor: 4.44
+
+Max Drawdown: 11.99
+
+Average Trade: 1.41
+
+Calmar Ratio: 47.70 (strong risk-adjusted return)

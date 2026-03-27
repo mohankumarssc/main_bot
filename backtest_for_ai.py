@@ -47,15 +47,26 @@ CHAMPION_PARAMS = {
 # IO & DATA LOADING (Copied from working optimizer)
 # =============================================================================
 def find_file(symbol: str, tf: str) -> str | None:
-    sym_lower = symbol.lower(); tf_lower = tf.lower()
-    special_name_map = {"dxy": "dollaridxusd"}
-    search_symbol = special_name_map.get(sym_lower, sym_lower)
+    """Search DATA_DIR for a CSV matching symbol and timeframe.
+    
+    Expected filename format: {symbol}-{timeframe}-{ask|bid}-{date-range}.csv
+    Examples: btcusd-m1-ask-2023-08-20-2025-08-20.csv
+              dollaridxusd-h1-bid-2023-08-20-2025-08-20.csv
+    """
+    sym_lower = symbol.lower()
+    tf_lower = tf.lower()
+    
+    # Map common DXY aliases to actual filename prefix
+    dxy_aliases = {"dxy", "dollaridxusd"}
+    if sym_lower in dxy_aliases:
+        sym_lower = "dollaridxusd"
+    
     for filepath in glob.glob(os.path.join(DATA_DIR, "*.csv")):
         filename_lower = os.path.basename(filepath).lower()
         parts = filename_lower.split('-')
         if len(parts) >= 2:
             file_symbol, file_tf = parts[0].strip(), parts[1].strip()
-            if file_symbol == search_symbol and file_tf == tf_lower:
+            if file_symbol == sym_lower and file_tf == tf_lower:
                 return filepath
     print(f"Warning: Could not find a matching file for {symbol} on timeframe {tf}")
     return None

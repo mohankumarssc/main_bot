@@ -79,24 +79,31 @@ STARTING_EQUITY = 1000.0
 # UTILITIES
 # ===========================
 def find_file(symbol: str, tf: str) -> Optional[str]:
-    """Search DATA_DIR for a CSV matching symbol and timeframe."""
+    """Search DATA_DIR for a CSV matching symbol and timeframe.
+    
+    Expected filename format: {symbol}-{timeframe}-{ask|bid}-{date-range}.csv
+    Examples: btcusd-m1-ask-2023-08-20-2025-08-20.csv
+              dollaridxusd-h1-bid-2023-08-20-2025-08-20.csv
+    """
     sym = symbol.lower()
     tf_l = tf.lower()
-    candidates = []
     
+    # Map common DXY aliases to actual filename prefix
+    dxy_aliases = {"dxy", "dollaridxusd"}
+    if sym in dxy_aliases:
+        sym = "dollaridxusd"
+    
+    candidates = []
     for p in glob.glob(os.path.join(DATA_DIR, "*.csv")):
         fname = os.path.basename(p).lower()
-        if sym in fname and (f"-{tf_l}" in fname or f"_{tf_l}" in fname or 
-                            f".{tf_l}" in fname or f"{sym}{tf_l}" in fname):
-            candidates.append(p)
+        parts = fname.split('-')
+        if len(parts) >= 2:
+            file_symbol = parts[0].strip()
+            file_tf = parts[1].strip()
+            if file_symbol == sym and file_tf == tf_l:
+                candidates.append(p)
     
     if not candidates:
-        for alt in DXY_SYMBOLS:
-            if alt.lower() in symbol.lower():
-                for p in glob.glob(os.path.join(DATA_DIR, "*.csv")):
-                    fname = os.path.basename(p).lower()
-                    if ("dxy" in fname or "dollaridx" in fname) and tf_l in fname:
-                        return p
         return None
     
     return sorted(candidates, key=lambda x: len(x))[0]

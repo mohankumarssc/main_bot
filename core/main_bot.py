@@ -1,3 +1,23 @@
+"""
+================================================================================
+AI TRADING BOT ENGINE — CORE CONTEXT & WORKFLOW SUMMARY (Updated 2026-06-06)
+================================================================================
+We have restructured this trading system into a SaaS-ready modular layout:
+  1. core/                - Holds main bot runs and regime router (this file).
+  2. agents/              - Special LLM and ML agents (sentiment, blackout, etc.).
+  3. config/              - Master config file paths.py and JSON parameters.
+  4. data/                - Historical CSV datasets, SQLite trade databases.
+  5. scripts/             - Runners, path managers, and github developer agent.
+
+MANAGEMENT COMMANDS:
+  * Run Trading Bot:      python core/main_bot.py
+  * Run Orchestrator:     python scripts/continuous_orchestrator.py
+  * Push updates to Dev:  python scripts/github_agent.py [--yes]
+  * Stable Main Release:  python scripts/github_agent.py --release
+  * Revert Last Push:     python scripts/github_agent.py --rollback
+================================================================================
+"""
+
 import sys
 import os
 # Bootstrap import system to find the project root

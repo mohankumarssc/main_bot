@@ -1,0 +1,58 @@
+2026-05-29 07:25:46 [ROUTER] INFO — \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+2026-05-29 07:25:46 [ROUTER] INFO — GEMINI REGIME ROUTER — Hourly run started
+2026-05-29 07:25:46 [ROUTER] INFO — Step 1: Collecting performance snapshot...
+2026-05-29 07:25:46 [ROUTER] ERROR — Error reading DB for XAUUSD: no such column: strategy_name
+2026-05-29 07:25:46 [ROUTER] ERROR — Error reading DB for BTCUSD: no such column: strategy_name
+2026-05-29 07:25:46 [ROUTER] ERROR — Error reading DB for DXY: no such column: strategy_name
+2026-05-29 07:25:46 [ROUTER] INFO — Snapshot: {"XAUUSD": {"error": "no such column: strategy_name"}, "BTCUSD": {"error": "no such column: strategy_name"}, "DXY": {"error": "no such column: strategy_name"}}
+2026-05-29 07:25:46 [ROUTER] INFO — Step 2: Loading current strategy config...
+2026-05-29 07:25:46 [ROUTER] INFO — Step 3: Asking Gemini for regime decision...
+2026-05-29 07:25:53 [ROUTER] ERROR — Gemini bad JSON: Unterminated string starting at: line 5 column 5 (char 65)
+2026-05-29 07:25:53 [ROUTER] WARNING — Step 4: No decisions to apply — config unchanged.
+2026-05-29 07:25:53 [ROUTER] INFO — Step 5: Saving decision log...
+2026-05-29 07:25:53 [ROUTER] INFO — Decision log updated — 1 entries stored.
+2026-05-29 07:25:53 [ROUTER] INFO — GEMINI REGIME ROUTER — Hourly run complete
+2026-05-29 07:25:53 [ROUTER] INFO — \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+2026-05-29 07:28:56 [ROUTER] INFO — \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+2026-05-29 07:28:56 [ROUTER] INFO — GEMINI REGIME ROUTER — Daily run started (~80 tokens budget)
+2026-05-29 07:28:56 [ROUTER] INFO — Step 1: Collecting performance snapshot...
+2026-05-29 07:28:56 [ROUTER] ERROR — Error reading DB for XAUUSD: no such column: strategy_name
+2026-05-29 07:28:56 [ROUTER] ERROR — Error reading DB for BTCUSD: no such column: strategy_name
+2026-05-29 07:28:56 [ROUTER] ERROR — Error reading DB for DXY: no such column: strategy_name
+2026-05-29 07:28:56 [ROUTER] INFO — Snapshot: {"XAUUSD": {"error": "no such column: strategy_name"}, "BTCUSD": {"error": "no such column: strategy_name"}, "DXY": {"error": "no such column: strategy_name"}}
+2026-05-29 07:28:56 [ROUTER] INFO — Step 2: Loading current strategy config...
+2026-05-29 07:28:56 [ROUTER] INFO — Step 3: Asking Gemini for regime decision (~80 tokens)...
+2026-05-29 07:28:58 [ROUTER] ERROR — Gemini bad JSON: Expecting value: line 1 column 1 (char 0)
+2026-05-29 07:28:58 [ROUTER] WARNING — Step 4: No decisions to apply — config unchanged.
+2026-05-29 07:28:58 [ROUTER] INFO — Step 5: Saving decision log...
+2026-05-29 07:28:58 [ROUTER] INFO — Decision log updated — 2 entries stored.
+2026-05-29 07:28:58 [ROUTER] INFO — GEMINI REGIME ROUTER — Daily run complete (~80 tokens used)
+2026-05-29 07:28:58 [ROUTER] INFO — \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+2026-05-29 07:30:08 [ROUTER] INFO — \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+2026-05-29 07:30:08 [ROUTER] INFO — GEMINI REGIME ROUTER — Daily run started (~80 tokens budget)
+2026-05-29 07:30:08 [ROUTER] INFO — Step 1: Collecting performance snapshot...
+2026-05-29 07:30:08 [ROUTER] ERROR — Error reading DB for XAUUSD: no such column: strategy_name
+2026-05-29 07:30:08 [ROUTER] ERROR — Error reading DB for BTCUSD: no such column: strategy_name
+2026-05-29 07:30:08 [ROUTER] ERROR — Error reading DB for DXY: no such column: strategy_name
+2026-05-29 07:30:08 [ROUTER] INFO — Snapshot: {"XAUUSD": {"error": "no such column: strategy_name"}, "BTCUSD": {"error": "no such column: strategy_name"}, "DXY": {"error": "no such column: strategy_name"}}
+2026-05-29 07:30:08 [ROUTER] INFO — Step 2: Loading current strategy config...
+2026-05-29 07:30:08 [ROUTER] INFO — Step 3: Asking Gemini for regime decision (~80 tokens)...
+2026-05-29 07:30:11 [ROUTER] ERROR — Gemini bad JSON: Expecting value: line 1 column 1 (char 0)
+2026-05-29 07:30:11 [ROUTER] WARNING — Step 4: No decisions to apply — config unchanged.
+2026-05-29 07:30:11 [ROUTER] INFO — Step 5: Saving decision log...
+2026-05-29 07:30:11 [ROUTER] INFO — Decision log updated — 3 entries stored.
+2026-05-29 07:30:11 [ROUTER] INFO — GEMINI REGIME ROUTER — Daily run complete (~80 tokens used)
+2026-05-29 07:30:11 [ROUTER] INFO — \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+2026-05-30 05:02:27 [ROUTER] INFO — Groq decisions: {"XAUUSD": {"action": "KEEP", "regime": "TREND", "risk_level": "MEDIUM", "reason": "auto"}, "BTCUSD": {"action": "KEEP", "regime": "RANGE", "risk_level": "LOW", "reason": "auto"}, "DXY": {"action": "KEEP", "regime": "CHOPPY", "risk_level": "LOW", "reason": "auto"}}
+2026-05-31 04:52:08 [GROQ-ROUTER] INFO — \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+2026-05-31 04:52:08 [GROQ-ROUTER] INFO — GROQ CLOUD REGIME ROUTER — Preventative Check Cycle Started
+2026-05-31 04:52:08 [GROQ-ROUTER] INFO — PnL Telemetry Snapshot: {"XAUUSD": {"total_trades_24h": 0, "win_rate_pct": 0, "total_pnl_usd": 0, "avg_win_usd": 0, "avg_loss_usd": 0}, "BTCUSD": {"total_trades_24h": 0, "win_rate_pct": 0, "total_pnl_usd": 0, "avg_win_usd": 0, "avg_loss_usd": 0}}
+2026-05-31 04:52:08 [GROQ-ROUTER] INFO — Step 2: Loading dynamic preventative indicators...
+2026-05-31 04:52:08 [GROQ-ROUTER] INFO — Preventative Indicators: {"XAUUSD": {"h4_trend": "UNKNOWN", "m5_volatility": "NORMAL", "latest_price": 0.0, "atr_ratio": 0.0}, "BTCUSD": {"h4_trend": "UNKNOWN", "m5_volatility": "NORMAL", "latest_price": 0.0, "atr_ratio": 0.0}}
+2026-05-31 04:52:08 [GROQ-ROUTER] INFO — Step 4: Requesting decision from Groq Cloud Llama-3.3-70b-versatile...
+2026-05-31 04:52:09 [GROQ-ROUTER] INFO — Groq Cloud decisions successfully updated: {"XAUUSD": {"action": "KEEP", "regime": "RANGE", "risk_level": "MEDIUM", "reason": "auto"}, "BTCUSD": {"action": "KEEP", "regime": "RANGE", "risk_level": "MEDIUM", "reason": "auto"}}
+2026-05-31 04:52:09 [GROQ-ROUTER] INFO — [XAUUSD] KEEP — Regime: RANGE, Risk: MEDIUM
+2026-05-31 04:52:09 [GROQ-ROUTER] INFO — [BTCUSD] KEEP — Regime: RANGE, Risk: MEDIUM
+2026-05-31 04:52:09 [GROQ-ROUTER] INFO — Optimized dynamic config updated -> C:\Users\sanaskri\Desktop\main_bot\AI agents\trading_agents\data\optimized_config.json
+2026-05-31 04:52:09 [GROQ-ROUTER] INFO — GROQ CLOUD REGIME ROUTER — Cycle execution complete.
+2026-05-31 04:52:09 [GROQ-ROUTER] INFO — \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550

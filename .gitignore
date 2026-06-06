@@ -1,73 +1,47 @@
-# ─── SENSITIVE — NEVER COMMIT ───────────────
+# ─── SENSITIVE DATA ───────────────
 .env
 *.env
 .env.*
-config/api_keys.env
 secrets.json
+config/api_keys.env
 
-# ─── PYTHON BACKUPS (from path_manager) ─────
+# ─── AUTOMATED BACKUPS ────────────
 *.py.bak
 *.bak
 
-# ─── COMPILED PYTHON ────────────────────────
+# ─── COMPILED ARTIFACTS ───────────
 __pycache__/
-*.py[cod]
 *.pyc
+*.pyo
+*.pyd
 
-# ─── DATABASES (personal trade data) ────────
-data/databases/*.db
-*.db
-*.sqlite
-
-# ─── HISTORICAL PRICE DATA (too large) ──────
-data/historical/*.csv
-historical_data/
-*.csv
-
-# ─── ML MODELS (too large) ──────────────────
-models/*.pkl
-models/*.joblib
-
-# ─── LOGS (auto-generated) ──────────────────
-logs/
-*.log
-
-# ─── LIVE DATA (auto-generated each run) ────
-data/live/
-
-# ─── REPORTS (auto-generated) ───────────────
-reports/daily/
-reports/backtest/*.png
-reports/backtest/*.svg
-reports/backtest/*.html
-
-# ─── ACCOUNT DATA (personal/sensitive) ──────
-account/
-
-# ─── VIRTUAL ENVIRONMENTS ───────────────────
-venv/
-env/
-.venv/
-
-# ─── IDE FILES ───────────────────────────────
+# ─── SYSTEM / CACHES ──────────────
 .vscode/
 .idea/
-*.suo
-Thumbs.db
 .DS_Store
+Thumbs.db
+logs/.commit_msg_temp
 
-# ─── TEMP & SCRATCH ─────────────────────────
+# ─── DATA AND DATABASE FILES ──────
+*.db
+*.sqlite
+*.pkl
+*.csv
+venv/
+
+# ─── PROJECT SUBDIRECTORIES ───────
+logs/
+data/historical/
+data/live/
+data/databases/
+account/
+reports/daily/
 scratch/
-tmp/
-*.tmp
 
-# ─── WHAT IS COMMITTED ───────────────────────
-# ✅ core/*.py           — Bot engine
-# ✅ agents/*.py         — AI agents
-# ✅ strategies/*.py     — Strategy definitions
-# ✅ scripts/*.py        — Utility scripts
-# ✅ config/paths.py     — Path config
-# ✅ config/*.json       — Trading params (no secrets)
-# ✅ requirements.txt    — Dependencies
-# ✅ README.md           — Documentation
-# ✅ .gitignore          — This file
+# ─── BACKTEST REPORTS EXCLUSIONS ──
+strategies/backtest_results/*.xlsx
+strategies/backtest_results/*.csv
+
+# ─── SAAS AND CUSTOMER DATA ───────
+saas/customer_data/
+saas/*/data/

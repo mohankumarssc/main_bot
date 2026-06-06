@@ -1,0 +1,87 @@
+==============================================================
+  🚀  MTF_Trend Backtesting Engine  v2.0
+  Run  : 2026-03-29  02:03:14
+==============================================================
+
+[Pattern Law]
+  slow_ema = 100
+  sl_atr_mult = 1.5
+  tp_atr_mult = 5.0
+  use_trailing = False
+
+[Data Sources]
+  XAUUSD_M5: xauusd-m5-ask-2023-08-20-2025-08-20.csv
+  XAUUSD_M1: xauusd-m1-ask-2023-08-20-2025-08-20.csv
+  BTCUSD_M5: btcusd-m5-ask-2023-08-20-2025-08-20.csv
+  BTCUSD_M1: btcusd-m1-ask-2023-08-20-2025-08-20.csv
+
+▶  Building RTC data for XAUUSD_RTC_Model_#0005 ...
+   Data ready: 709,009 M1 bars
+   ✅ FULL     5 trades | Ret=0.98%  |  WR=20.0%  |  DD=-1.0%  |  Profit=$98
+   ↳ IS      5 trades | Ret=0.98%
+   ↳ OOS     0 trades | Ret=N/A%
+
+▶  Building RTC data for BTCUSD_RTC_Model_#0006 ...
+   Data ready: 1,034,768 M1 bars
+   ✅ FULL     5 trades | Ret=-1.03%  |  WR=20.0%  |  DD=-1.99%  |  Profit=$-103
+   ↳ IS      5 trades | Ret=-1.03%
+   ↳ OOS     7 trades | Ret=-0.03%
+
+  📋  Trade log  →  C:\Users\sanaskri\Desktop\main_bot\backtest_outputs\2026-03-29/run_02-03-14\plots\trade_log.csv  (10 trades)
+
+  🎨  Generating charts ...
+     01_global_equity_curves.png      →  C:\Users\sanaskri\Desktop\main_bot\backtest_outputs\2026-03-29/run_02-03-14\plots\01_global_equity_curves.png
+     02_global_walk_forward.png       →  C:\Users\sanaskri\Desktop\main_bot\backtest_outputs\2026-03-29/run_02-03-14\plots\02_global_walk_forward.png
+     03_executive_dashboard.png       →  C:\Users\sanaskri\Desktop\main_bot\backtest_outputs\2026-03-29/run_02-03-14\plots\03_executive_dashboard.png
+
+  🧬  Generating specific profile deeper dives ...
+     ↳ XAUUSD_RTC_Model_#0005 deep dive charts (04 to 07) saved.
+     ↳ BTCUSD_RTC_Model_#0006 deep dive charts (04 to 07) saved.
+
+==============================================================
+[Pattern Law Enforced - Hardcoded Safety Limits]
+  slow_ema = 100
+  sl_atr_mult = 1.5
+  tp_atr_mult = 5.0
+  use_trailing = False
+
+[Strategy Script Logic & Rules]
+  Main Engine: MTF_Trend
+  Core Ruleset:
+    1. Entry triggers when M15 fast_ema > slow_ema AND H1 close > h1_trend_ema (Forward-Filled).
+    2. RSI filter: Must be < rsi_entry_max.
+    3. Hard session limits (LONDON, NY).
+    4. Exits: Static SL and TP multipliers against ATR. Trailing disabled via Pattern Law.
+    5. Risk Sizing: fixed risk_pct. Optional absolute hard 'equity max drawdown' per trade ceiling.
+
+[Strategy Index Profiles Tested]
+  #0005  XAUUSD_RTC_Model
+         HTF: M5 (structure window=10, FVG detection vectorised)
+         LTF: M1 (opposing FVG + inversion candle entry)
+         Sessions: London 02:30-04:00 UTC | NY AM 09:30-11:00 UTC
+         Risk: 1% per trade | TP=2R | SL=inversion candle | BE at 1R
+  #0006  BTCUSD_RTC_Model
+         HTF: M5 (structure window=10, FVG detection vectorised)
+         LTF: M1 (opposing FVG + inversion candle entry)
+         Sessions: London 02:30-04:00 UTC | NY AM 09:30-11:00 UTC
+         Risk: 1% per trade | TP=2R | SL=inversion candle | BE at 1R
+
+[RTC Model 5-State Logic]
+  State 0 → Scan for HTF bearish/bullish market structure (M5 rolling window)
+  State 1 → Wait for an HTF FVG to form in the direction of the trend
+  State 2 → Wait for price to retrace into the HTF FVG zone
+  State 3 → Inside HTF FVG: detect an opposing LTF FVG on M1
+  State 4 → Wait for an M1 inversion candle to close through the LTF FVG
+  ENTRY  → Market order at inversion candle close
+  BE Rule → At 1R profit move SL to entry (results in many 0% BE trades)
+  TP Rule → Fixed 2R mechanical target
+
+[Advanced Data Overlays Generated]
+  - Risk Distribution (max_drawdown vs time)
+  - Regime Stability (90-day rolling Sharpe drift)
+  - Month/Year Return Heatmaps & Return Distributions
+  - Risk of Ruin (Consecutive loss analysis & 10 absolute Worst Trades)
+
+[Removed Strategies]
+  MTF_Trend #0003, HighRoller #0004, Adaptive_Regime, Trend_DXY, Smart_Bot
+  → Replaced by RTC Model (ICT Smart Money) for all symbols.

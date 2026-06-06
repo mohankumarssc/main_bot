@@ -1,0 +1,488 @@
+==============================================================
+  MULTI-AGENT TRADING PIPELINE — ORCHESTRATOR v2.0 (LightGBM)
+  Started at: 2026-05-29 05:11:54
+==============================================================
+
+##############################################################
+  STARTING: Agent 1: Researcher
+##############################################################
+
+==============================================================
+  [RESEARCHER AGENT] Scanning historical data in trading_agents/data/ ...
+==============================================================
+  Found 16 datasets to analyze.
+
+  Analyzing BTCUSD_H1 ... 17,460 bars | Trend: BEARISH | Avg Vol: 0.04
+  Analyzing BTCUSD_H4 ... 4,368 bars | Trend: BULLISH | Avg Vol: 0.16
+  Analyzing BTCUSD_M15 ... 69,802 bars | Trend: SIDEWAYS | Avg Vol: 0.01
+  Analyzing BTCUSD_M30 ... 34,907 bars | Trend: SIDEWAYS | Avg Vol: 0.02
+  Analyzing BTCUSD_M5 ... 209,194 bars | Trend: SIDEWAYS | Avg Vol: 0.0
+  Analyzing DXY_D1 ... 731 bars | Trend: SIDEWAYS | Avg Vol: 1.0
+  Analyzing DXY_H1 ... 17,544 bars | Trend: SIDEWAYS | Avg Vol: 1.0
+  Analyzing DXY_H4 ... 4,386 bars | Trend: SIDEWAYS | Avg Vol: 1.0
+  Analyzing DXY_M15 ... 70,176 bars | Trend: SIDEWAYS | Avg Vol: 1.0
+  Analyzing DXY_M30 ... 35,088 bars | Trend: SIDEWAYS | Avg Vol: 1.0
+  Analyzing DXY_M5 ... 210,528 bars | Trend: SIDEWAYS | Avg Vol: 1.0
+  Analyzing XAUUSD_H1 ... 11,830 bars | Trend: SIDEWAYS | Avg Vol: 2.05
+  Analyzing XAUUSD_H4 ... 3,199 bars | Trend: SIDEWAYS | Avg Vol: 7.6
+  Analyzing XAUUSD_M15 ... 47,288 bars | Trend: SIDEWAYS | Avg Vol: 0.51
+  Analyzing XAUUSD_M30 ... 23,646 bars | Trend: SIDEWAYS | Avg Vol: 1.03
+  Analyzing XAUUSD_M5 ... 141,854 bars | Trend: SIDEWAYS | Avg Vol: 0.17
+
+  Report saved -> C:\Users\sanaskri\Desktop\main_bot\AI agents\trading_agents\results\research_report.json
+==============================================================
+
+  COMPLETED: Agent 1: Researcher in 1.2s
+
+##############################################################
+  STARTING: Agent 2: Strategy Miner (LightGBM)
+##############################################################
+
+==============================================================
+  [STRATEGY AGENT] Redesigned Pattern Mining with LightGBM ...
+==============================================================
+
+  Mining patterns for BTCUSD (H1) from btcusd-h1-ask-2023-08-20-2025-08-20.csv ...
+    Extracted 3 LONG and 3 SHORT rules.
+
+  Mining patterns for BTCUSD (H4) from btcusd-h4-ask-2023-08-20-2025-08-20.csv ...
+    Extracted 3 LONG and 3 SHORT rules.
+
+  Mining patterns for BTCUSD (M15) from btcusd-m15-ask-2023-08-20-2025-08-20.csv ...
+    Extracted 3 LONG and 3 SHORT rules.
+
+  Mining patterns for BTCUSD (M30) from btcusd-m30-ask-2023-08-20-2025-08-20.csv ...
+    Extracted 3 LONG and 3 SHORT rules.
+
+  Mining patterns for BTCUSD (M5) from btcusd-m5-ask-2023-08-20-2025-08-20.csv ...
+    Extracted 3 LONG and 3 SHORT rules.
+
+  Mining patterns for XAUUSD (H1) from xauusd-h1-ask-2023-08-20-2025-08-20.csv ...
+    Extracted 3 LONG and 3 SHORT rules.
+
+  Mining patterns for XAUUSD (H4) from xauusd-h4-ask-2023-08-20-2025-08-20.csv ...
+    Extracted 3 LONG and 3 SHORT rules.
+
+  Mining patterns for XAUUSD (M15) from xauusd-m15-ask-2023-08-20-2025-08-20.csv ...
+    Extracted 3 LONG and 3 SHORT rules.
+
+  Mining patterns for XAUUSD (M30) from xauusd-m30-ask-2023-08-20-2025-08-20.csv ...
+    Extracted 3 LONG and 3 SHORT rules.
+
+  Mining patterns for XAUUSD (M5) from xauusd-m5-ask-2023-08-20-2025-08-20.csv ...
+    Extracted 3 LONG and 3 SHORT rules.
+
+  [STRATEGY AGENT] Injecting web-researched hardcoded strategies ...
+    Injected 28 hardcoded strategies (14 per symbol) from web research.
+
+  Mined a total of 96 auto-named strategies -> C:\Users\sanaskri\Desktop\main_bot\AI agents\trading_agents\results\mined_rules.json
+==============================================================
+
+  COMPLETED: Agent 2: Strategy Miner (LightGBM) in 11.8s
+
+##############################################################
+  STARTING: Agent 3: Backtester
+##############################################################
+
+==============================================================
+  [BACKTESTER AGENT] Running Vectorized Backtests ...
+==============================================================
+  Loaded 96 auto-named strategies.
+  Preloading & calculating indicators for BTCUSD_H1 ...
+  Backtesting BTCUSD_H1_LONG_ATRxSMAxRSI_v1 ...   REJECT: Win Rate 40.45% <= 45%
+FAILED (insufficient trades).
+  Backtesting BTCUSD_H1_LONG_ATRxSMAxRSI_v2 ...   REJECT: OVERFIT -- REJECTED. (IS Sharpe: 1.084 > 2.0x OOS Sharpe: 0.259)
+FAILED (insufficient trades).
+  Backtesting BTCUSD_H1_LONG_ATRxSMAxVOL_v3 ...   REJECT: OOS FAILURE -- REJECTED. (IS Sharpe: 1.147, OOS Sharpe: -3.248 < 0)
+FAILED (insufficient trades).
+  Backtesting BTCUSD_H1_SHORT_SMAxATR_v1 ...   REJECT: Sharpe Ratio -2.440 <= 1.5
+FAILED (insufficient trades).
+  Backtesting BTCUSD_H1_SHORT_SMAxMACD_v2 ...   REJECT: Insufficient trade frequency (10 < 60 for H1) -- not deployable.
+FAILED (insufficient trades).
+  Backtesting BTCUSD_H1_SHORT_SMAxATR_v3 ...   REJECT: OOS FAILURE -- REJECTED. (IS Sharpe: 0.355, OOS Sharpe: -5.540 < 0)
+FAILED (insufficient trades).
+  Preloading & calculating indicators for BTCUSD_H4 ...
+  Backtesting BTCUSD_H4_LONG_ATRxMACDxSMA_v1 ...   REJECT: OVERFIT -- REJECTED. (IS Sharpe: 5.776 > 2.0x OOS Sharpe: 1.155)
+FAILED (insufficient trades).
+  Backtesting BTCUSD_H4_LONG_ATRxRSI_v2 ... Trades: 31 | Sharpe: 7.309 | Return: 106.64% | ATR Exit Rate: 77.42%
+  Backtesting BTCUSD_H4_LONG_ATRxRSIxSMA_v3 ... Trades: 38 | Sharpe: 2.982 | Return: 45.84% | ATR Exit Rate: 71.05%
+  Backtesting BTCUSD_H4_SHORT_ATRxSMA_v1 ...   REJECT: Insufficient trade frequency (20 < 30 for H4) -- not deployable.
+FAILED (insufficient trades).
+  Backtesting BTCUSD_H4_SHORT_ATRxSMAxMACD_v2 ...   REJECT: OOS FAILURE -- REJECTED. (IS Sharpe: 3.621, OOS Sharpe: -0.292 < 0)
+FAILED (insufficient trades).
+  Backtesting BTCUSD_H4_SHORT_ATRxVOLxEMA_v3 ...   REJECT: Insufficient trade frequency (6 < 30 for H4) -- not deployable.
+FAILED (insufficient trades).
+  Preloading & calculating indicators for BTCUSD_M15 ...
+  Backtesting BTCUSD_M15_LONG_MACDxSMAxATR_v1 ...   REJECT: Insufficient trade frequency (36 < 200 for M15) -- not deployable.
+FAILED (insufficient trades).
+  Backtesting BTCUSD_M15_LONG_MACDxVOL_v2 ...   REJECT: OVERFIT -- REJECTED. (IS Sharpe: 1.089 > 2.0x OOS Sharpe: 0.127)
+FAILED (insufficient trades).
+  Backtesting BTCUSD_M15_LONG_MACDxSMAxATR_v3 ...   REJECT: Insufficient trade frequency (16 < 200 for M15) -- not deployable.
+FAILED (insufficient trades).
+  Backtesting BTCUSD_M15_SHORT_ATRxRSIxMACD_v1 ...   REJECT: Insufficient trade frequency (20 < 200 for M15) -- not deployable.
+FAILED (insufficient trades).
+  Backtesting BTCUSD_M15_SHORT_ATRxVOLxSMA_v2 ...   REJECT: Sharpe Ratio 1.394 <= 1.5
+FAILED (insufficient trades).
+  Backtesting BTCUSD_M15_SHORT_ATRxRSIxSMA_v3 ...   REJECT: Insufficient trade frequency (46 < 200 for M15) -- not deployable.
+FAILED (insufficient trades).
+  Preloading & calculating indicators for BTCUSD_M30 ...
+  Backtesting BTCUSD_M30_LONG_VOLxMACDxSMA_v1 ...   REJECT: Insufficient trade frequency (46 < 120 for M30) -- not deployable.
+FAILED (insufficient trades).
+  Backtesting BTCUSD_M30_LONG_VOLxMACD_v2 ...   REJECT: Insufficient trade frequency (27 < 120 for M30) -- not deployable.
+FAILED (insufficient trades).
+  Backtesting BTCUSD_M30_LONG_VOLxMACD_v3 ...   REJECT: OVERFIT -- REJECTED. (IS Sharpe: 2.233 > 2.0x OOS Sharpe: 0.320)
+FAILED (insufficient trades).
+  Backtesting BTCUSD_M30_SHORT_VOLxATRxMACD_v1 ...   REJECT: Insufficient trade frequency (15 < 120 for M30) -- not deployable.
+FAILED (insufficient trades).
+  Backtesting BTCUSD_M30_SHORT_VOLxATRxMACD_v2 ... Trades: 124 | Sharpe: 3.705 | Return: 53.38% | ATR Exit Rate: 95.97%
+  Backtesting BTCUSD_M30_SHORT_VOLxSMAxATR_v3 ...   REJECT: Insufficient trade frequency (74 < 120 for M30) -- not deployable.
+FAILED (insufficient trades).
+  Preloading & calculating indicators for BTCUSD_M5 ...
+  Backtesting BTCUSD_M5_LONG_ATRxVOL_v1 ...   REJECT: Insufficient trade frequency (20 < 360 for M5) -- not deployable.
+FAILED (insufficient trades).
+  Backtesting BTCUSD_M5_LONG_ATRxVOLxMACD_v2 ...   REJECT: Insufficient trade frequency (120 < 360 for M5) -- not deployable.
+FAILED (insufficient trades).
+  Backtesting BTCUSD_M5_LONG_ATRxVOL_v3 ...   REJECT: Insufficient trade frequency (353 < 360 for M5) -- not deployable.
+FAILED (insufficient trades).
+  Backtesting BTCUSD_M5_SHORT_RSIxSMAxVOL_v1 ...   REJECT: Insufficient trade frequency (332 < 360 for M5) -- not deployable.
+FAILED (insufficient trades).
+  Backtesting BTCUSD_M5_SHORT_RSIxSMAxVOL_v2 ...   REJECT: Profit Factor 1.26 <= 1.5
+FAILED (insufficient trades).
+  Backtesting BTCUSD_M5_SHORT_RSIxSMAxVOL_v3 ...   REJECT: Insufficient trade frequency (309 < 360 for M5) -- not deployable.
+FAILED (insufficient trades).
+  Preloading & calculating indicators for XAUUSD_H1 ...
+  Backtesting XAUUSD_H1_LONG_ATRxMACD_v1 ...   REJECT: Insufficient trade frequency (14 < 60 for H1) -- not deployable.
+FAILED (insufficient trades).
+  Backtesting XAUUSD_H1_LONG_ATRxSMA_v2 ...   REJECT: Win Rate 43.98% <= 45%
+FAILED (insufficient trades).
+  Backtesting XAUUSD_H1_LONG_ATRxSMAxVOL_v3 ... Trades: 139 | Sharpe: 2.977 | Return: 19.67% | ATR Exit Rate: 73.38%
+  Backtesting XAUUSD_H1_SHORT_MACDxSMA_v1 ...   REJECT: Insufficient trade frequency (42 < 60 for H1) -- not deployable.
+FAILED (insufficient trades).
+  Backtesting XAUUSD_H1_SHORT_MACDxSMAxRSI_v2 ...   REJECT: OOS FAILURE -- REJECTED. (IS Sharpe: 2.111, OOS Sharpe: -2.429 < 0)
+FAILED (insufficient trades).
+  Backtesting XAUUSD_H1_SHORT_MACDxSMAxRSI_v3 ...   REJECT: Sharpe Ratio -1.535 <= 1.5
+FAILED (insufficient trades).
+  Preloading & calculating indicators for XAUUSD_H4 ...
+  Backtesting XAUUSD_H4_LONG_RSIxMACD_v1 ... Trades: 31 | Sharpe: 6.4 | Return: 38.52% | ATR Exit Rate: 83.87%
+  Backtesting XAUUSD_H4_LONG_RSIxATRxMACD_v2 ...   REJECT: OVERFIT -- REJECTED. (IS Sharpe: 5.278 > 2.0x OOS Sharpe: 1.533)
+FAILED (insufficient trades).
+  Backtesting XAUUSD_H4_LONG_RSIxATRxSMA_v3 ... Trades: 37 | Sharpe: 5.378 | Return: 35.91% | ATR Exit Rate: 72.97%
+  Backtesting XAUUSD_H4_SHORT_SMA_v1 ...   REJECT: OOS FAILURE -- REJECTED. (IS Sharpe: 2.713, OOS Sharpe: -0.929 < 0)
+FAILED (insufficient trades).
+  Backtesting XAUUSD_H4_SHORT_SMAxMACD_v2 ...   REJECT: Profit Factor 1.40 <= 1.5
+FAILED (insufficient trades).
+  Backtesting XAUUSD_H4_SHORT_SMA_v3 ...   REJECT: Insufficient trade frequency (22 < 30 for H4) -- not deployable.
+FAILED (insufficient trades).
+  Preloading & calculating indicators for XAUUSD_M15 ...
+  Backtesting XAUUSD_M15_LONG_ATRxMACDxSMA_v1 ...   REJECT: Insufficient trade frequency (37 < 200 for M15) -- not deployable.
+FAILED (insufficient trades).
+  Backtesting XAUUSD_M15_LONG_ATRxMACDxSMA_v2 ...   REJECT: Insufficient trade frequency (21 < 200 for M15) -- not deployable.
+FAILED (insufficient trades).
+  Backtesting XAUUSD_M15_LONG_ATRxMACDxSMA_v3 ...   REJECT: Insufficient trade frequency (158 < 200 for M15) -- not deployable.
+FAILED (insufficient trades).
+  Backtesting XAUUSD_M15_SHORT_VOLxMACD_v1 ...   REJECT: OOS FAILURE -- REJECTED. (IS Sharpe: 0.358, OOS Sharpe: -1.589 < 0)
+FAILED (insufficient trades).
+  Backtesting XAUUSD_M15_SHORT_VOLxRSI_v2 ...   REJECT: Sharpe Ratio -0.845 <= 1.5
+FAILED (insufficient trades).
+  Backtesting XAUUSD_M15_SHORT_VOL_v3 ...   REJECT: OOS FAILURE -- REJECTED. (IS Sharpe: 0.128, OOS Sharpe: -2.913 < 0)
+FAILED (insufficient trades).
+  Preloading & calculating indicators for XAUUSD_M30 ...
+  Backtesting XAUUSD_M30_LONG_ATRxMACDxSMA_v1 ...   REJECT: Insufficient trade frequency (44 < 120 for M30) -- not deployable.
+FAILED (insufficient trades).
+  Backtesting XAUUSD_M30_LONG_ATRxRSIxMACD_v2 ...   REJECT: Sharpe Ratio 1.335 <= 1.5
+FAILED (insufficient trades).
+  Backtesting XAUUSD_M30_LONG_ATRxRSIxBB_v3 ...   REJECT: Profit Factor 1.28 <= 1.5
+FAILED (insufficient trades).
+  Backtesting XAUUSD_M30_SHORT_VOLxATR_v1 ...   REJECT: Insufficient trade frequency (21 < 120 for M30) -- not deployable.
+FAILED (insufficient trades).
+  Backtesting XAUUSD_M30_SHORT_VOLxATRxRSI_v2 ...   REJECT: Sharpe Ratio -0.337 <= 1.5
+FAILED (insufficient trades).
+  Backtesting XAUUSD_M30_SHORT_VOLxMACD_v3 ...   REJECT: Sharpe Ratio -1.450 <= 1.5
+FAILED (insufficient trades).
+  Preloading & calculating indicators for XAUUSD_M5 ...
+  Backtesting XAUUSD_M5_LONG_ATRxVOL_v1 ...   REJECT: Insufficient trade frequency (160 < 360 for M5) -- not deployable.
+FAILED (insufficient trades).
+  Backtesting XAUUSD_M5_LONG_ATRxSMA_v2 ...   REJECT: Insufficient trade frequency (72 < 360 for M5) -- not deployable.
+FAILED (insufficient trades).
+  Backtesting XAUUSD_M5_LONG_ATRxVOLxMACD_v3 ...   REJECT: Insufficient trade frequency (117 < 360 for M5) -- not deployable.
+FAILED (insufficient trades).
+  Backtesting XAUUSD_M5_SHORT_ATRxSMA_v1 ...   REJECT: Insufficient trade frequency (62 < 360 for M5) -- not deployable.
+FAILED (insufficient trades).
+  Backtesting XAUUSD_M5_SHORT_ATRxVOL_v2 ...   REJECT: Insufficient trade frequency (116 < 360 for M5) -- not deployable.
+FAILED (insufficient trades).
+  Backtesting XAUUSD_M5_SHORT_ATRxSMA_v3 ...   REJECT: OOS FAILURE -- REJECTED. (IS Sharpe: 0.337, OOS Sharpe: -0.747 < 0)
+FAILED (insufficient trades).
+  Backtesting BTCUSD_M15_LONG_MeanRev_v1 ...   REJECT: OOS FAILURE -- REJECTED. (IS Sharpe: 1.696, OOS Sharpe: -1.778 < 0)
+FAILED (insufficient trades).
+  Backtesting BTCUSD_M15_SHORT_MeanRev_v1 ...   REJECT: Sharpe Ratio -0.968 <= 1.5
+FAILED (insufficient trades).
+  Backtesting BTCUSD_M5_LONG_MeanRev_v2 ...   REJECT: Sharpe Ratio 0.478 <= 1.5
+FAILED (insufficient trades).
+  Backtesting BTCUSD_M5_SHORT_MeanRev_v2 ...   REJECT: OOS FAILURE -- REJECTED. (IS Sharpe: 0.610, OOS Sharpe: -1.143 < 0)
+FAILED (insufficient trades).
+  Backtesting BTCUSD_M30_LONG_MeanRev_v3 ...   REJECT: OOS FAILURE -- REJECTED. (IS Sharpe: 1.950, OOS Sharpe: -1.094 < 0)
+FAILED (insufficient trades).
+  Backtesting BTCUSD_M30_SHORT_MeanRev_v3 ...   REJECT: Insufficient trade frequency (115 < 120 for M30) -- not deployable.
+FAILED (insufficient trades).
+  Backtesting BTCUSD_M15_LONG_MomBreak_v1 ...   REJECT: OOS FAILURE -- REJECTED. (IS Sharpe: 0.935, OOS Sharpe: -1.313 < 0)
+FAILED (insufficient trades).
+  Backtesting BTCUSD_M15_SHORT_MomBreak_v1 ...   REJECT: OOS FAILURE -- REJECTED. (IS Sharpe: 2.101, OOS Sharpe: -3.452 < 0)
+FAILED (insufficient trades).
+  Backtesting BTCUSD_M5_LONG_MomBreak_v2 ...   REJECT: Sharpe Ratio 0.559 <= 1.5
+FAILED (insufficient trades).
+  Backtesting BTCUSD_M5_SHORT_MomBreak_v2 ...   REJECT: Sharpe Ratio -1.292 <= 1.5
+FAILED (insufficient trades).
+  Backtesting BTCUSD_H1_LONG_BBand_v1 ...   REJECT: Profit Factor 1.38 <= 1.5
+FAILED (insufficient trades).
+  Backtesting BTCUSD_H1_SHORT_BBand_v1 ...   REJECT: Insufficient trade frequency (57 < 60 for H1) -- not deployable.
+FAILED (insufficient trades).
+  Backtesting BTCUSD_M15_LONG_EMAxVOL_v1 ...   REJECT: OOS FAILURE -- REJECTED. (IS Sharpe: 0.811, OOS Sharpe: -1.215 < 0)
+FAILED (insufficient trades).
+  Backtesting BTCUSD_M15_SHORT_EMAxVOL_v1 ...   REJECT: OOS FAILURE -- REJECTED. (IS Sharpe: 1.024, OOS Sharpe: -2.323 < 0)
+FAILED (insufficient trades).
+  Backtesting BTCUSD_M30_LONG_MACD_v1 ...   REJECT: OOS FAILURE -- REJECTED. (IS Sharpe: 1.885, OOS Sharpe: -1.003 < 0)
+FAILED (insufficient trades).
+  Backtesting BTCUSD_M30_SHORT_MACD_v1 ...   REJECT: Sharpe Ratio -0.690 <= 1.5
+FAILED (insufficient trades).
+  Backtesting BTCUSD_M5_LONG_RSIScalp_v1 ...   REJECT: OOS FAILURE -- REJECTED. (IS Sharpe: 0.954, OOS Sharpe: -0.090 < 0)
+FAILED (insufficient trades).
+  Backtesting BTCUSD_M5_SHORT_RSIScalp_v1 ...   REJECT: Sharpe Ratio 0.629 <= 1.5
+FAILED (insufficient trades).
+  Backtesting XAUUSD_M15_LONG_MeanRev_v1 ...   REJECT: OOS FAILURE -- REJECTED. (IS Sharpe: 0.711, OOS Sharpe: -1.591 < 0)
+FAILED (insufficient trades).
+  Backtesting XAUUSD_M15_SHORT_MeanRev_v1 ...   REJECT: OOS FAILURE -- REJECTED. (IS Sharpe: 0.087, OOS Sharpe: -1.465 < 0)
+FAILED (insufficient trades).
+  Backtesting XAUUSD_M5_LONG_MeanRev_v2 ...   REJECT: OOS FAILURE -- REJECTED. (IS Sharpe: 0.317, OOS Sharpe: -0.434 < 0)
+FAILED (insufficient trades).
+  Backtesting XAUUSD_M5_SHORT_MeanRev_v2 ...   REJECT: Sharpe Ratio -0.103 <= 1.5
+FAILED (insufficient trades).
+  Backtesting XAUUSD_M30_LONG_MeanRev_v3 ...   REJECT: Sharpe Ratio 0.801 <= 1.5
+FAILED (insufficient trades).
+  Backtesting XAUUSD_M30_SHORT_MeanRev_v3 ...   REJECT: OOS FAILURE -- REJECTED. (IS Sharpe: 0.259, OOS Sharpe: -2.567 < 0)
+FAILED (insufficient trades).
+  Backtesting XAUUSD_M15_LONG_MomBreak_v1 ...   REJECT: Sharpe Ratio 0.583 <= 1.5
+FAILED (insufficient trades).
+  Backtesting XAUUSD_M15_SHORT_MomBreak_v1 ...   REJECT: OOS FAILURE -- REJECTED. (IS Sharpe: 0.066, OOS Sharpe: -1.143 < 0)
+FAILED (insufficient trades).
+  Backtesting XAUUSD_M5_LONG_MomBreak_v2 ...   REJECT: Sharpe Ratio -0.885 <= 1.5
+FAILED (insufficient trades).
+  Backtesting XAUUSD_M5_SHORT_MomBreak_v2 ...   REJECT: Sharpe Ratio -1.372 <= 1.5
+FAILED (insufficient trades).
+  Backtesting XAUUSD_H1_LONG_BBand_v1 ...   REJECT: Profit Factor 1.41 <= 1.5
+FAILED (insufficient trades).
+  Backtesting XAUUSD_H1_SHORT_BBand_v1 ...   REJECT: Sharpe Ratio -2.439 <= 1.5
+FAILED (insufficient trades).
+  Backtesting XAUUSD_M15_LONG_EMAxVOL_v1 ...   REJECT: Sharpe Ratio 0.614 <= 1.5
+FAILED (insufficient trades).
+  Backtesting XAUUSD_M15_SHORT_EMAxVOL_v1 ...   REJECT: Sharpe Ratio -0.664 <= 1.5
+FAILED (insufficient trades).
+  Backtesting XAUUSD_M30_LONG_MACD_v1 ...   REJECT: Sharpe Ratio 0.597 <= 1.5
+FAILED (insufficient trades).
+  Backtesting XAUUSD_M30_SHORT_MACD_v1 ...   REJECT: Sharpe Ratio -1.156 <= 1.5
+FAILED (insufficient trades).
+  Backtesting XAUUSD_M5_LONG_RSIScalp_v1 ...   REJECT: OOS FAILURE -- REJECTED. (IS Sharpe: 0.165, OOS Sharpe: -0.135 < 0)
+FAILED (insufficient trades).
+  Backtesting XAUUSD_M5_SHORT_RSIScalp_v1 ...   REJECT: OOS FAILURE -- REJECTED. (IS Sharpe: 0.721, OOS Sharpe: -1.267 < 0)
+FAILED (insufficient trades).
+
+  Backtest results saved -> C:\Users\sanaskri\Desktop\main_bot\AI agents\trading_agents\results\backtest_results.csv
+  Best strategy for BTCUSD details saved -> C:\Users\sanaskri\Desktop\main_bot\AI agents\trading_agents\results\top_strategy_detail_BTCUSD.json
+  Best strategy for XAUUSD details saved -> C:\Users\sanaskri\Desktop\main_bot\AI agents\trading_agents\results\top_strategy_detail_XAUUSD.json
+  Best strategy details saved -> C:\Users\sanaskri\Desktop\main_bot\AI agents\trading_agents\results\top_strategy_detail.json
+  Winner: BTCUSD_H4_LONG_ATRxRSI_v2 on BTCUSD (H4) with Sharpe 7.309
+==============================================================
+
+  COMPLETED: Agent 3: Backtester in 48.5s
+
+##############################################################
+  STARTING: Agent 4: Coder
+##############################################################
+
+==============================================================
+  [CODER AGENT] Extracting best mined strategies per symbol ...
+==============================================================
+  Loaded 6 backtest results and 96 mined rules.
+
+  BTCUSD OPTIMIZED AI STRATEGY WINNER:
+    Rule Name        : BTCUSD_H4_LONG_ATRxRSI_v2
+    Timeframe / Dir  : H4 / LONG
+    ATR TP/SL Mult   : 3.5x / 1.5x
+    ATR Exit Rate    : 77.42% (TP: 13, SL: 11)
+    Sharpe Ratio     : 7.309
+    Win Rate         : 61.29%
+    Max Drawdown     : -9.36%
+    Projected Return : 106.64% ($1066.40 on $1,000)
+    Conditions       : atr_ratio > 0.011 AND rsi_21 > 70.8793
+
+  XAUUSD OPTIMIZED AI STRATEGY WINNER:
+    Rule Name        : XAUUSD_H4_LONG_RSIxMACD_v1
+    Timeframe / Dir  : H4 / LONG
+    ATR TP/SL Mult   : 3.5x / 1.5x
+    ATR Exit Rate    : 83.87% (TP: 13, SL: 13)
+    Sharpe Ratio     : 6.4
+    Win Rate         : 54.84%
+    Max Drawdown     : -2.97%
+    Projected Return : 38.52% ($385.20 on $1,000)
+    Conditions       : rsi_7 <= 41.8674 AND macd_signal <= -6.9518 AND rsi_7 > 27.3337
+
+  Optimized production config saved -> C:\Users\sanaskri\Desktop\main_bot\AI agents\trading_agents\results\optimized_config.json
+==============================================================
+
+  COMPLETED: Agent 4: Coder in 0.0s
+
+##############################################################
+  STARTING: Agent 5: Visualizer
+##############################################################
+
+==============================================================
+  [VISUALIZER AGENT] Generating premium High-Roller charts ...
+==============================================================
+  Found 3 strategy logs to visualize.
+
+  Visualizing top_strategy_detail.json ...
+    Dashboard rendered successfully -> C:\Users\sanaskri\Desktop\main_bot\AI agents\trading_agents\results\charts\pnl_curve.png
+  Visualizing top_strategy_detail_BTCUSD.json ...
+    Dashboard rendered successfully -> C:\Users\sanaskri\Desktop\main_bot\AI agents\trading_agents\results\charts\BTCUSD_best_strategy.png
+  Visualizing top_strategy_detail_XAUUSD.json ...
+    Dashboard rendered successfully -> C:\Users\sanaskri\Desktop\main_bot\AI agents\trading_agents\results\charts\XAUUSD_best_strategy.png
+
+  All premium dashboards saved to C:\Users\sanaskri\Desktop\main_bot\AI agents\trading_agents\results\charts
+==============================================================
+
+  COMPLETED: Agent 5: Visualizer in 1.9s
+
+==============================================================
+  PIPELINE COMPLETE
+  Total elapsed: 68.7s
+  Log saved -> C:\Users\sanaskri\Desktop\main_bot\AI agents\trading_agents\results\run_log.txt
+==============================================================
+
+  Output files generated in results/:
+    results/
+      backtest_results.csv  (0.9 KB)
+      best_strategies.json  (1.5 KB)
+      continuous_run_log.txt  (2514.6 KB)
+      mined_rules.json  (53.1 KB)
+      optimized_config.json  (1.7 KB)
+      research_report.json  (10.3 KB)
+      run_log.txt  (21.9 KB)
+      top_strategy_detail.json  (6.1 KB)
+      top_strategy_detail_BTCUSD.json  (6.1 KB)
+      top_strategy_detail_XAUUSD.json  (6.2 KB)
+      charts/
+        BTCUSD_best_strategy.png  (197.5 KB)
+        XAUUSD_best_strategy.png  (216.6 KB)
+        drawdown.png  (46.1 KB)
+        heatmap.png  (77.0 KB)
+        pnl_curve.png  (197.5 KB)
+        win_rate.png  (46.4 KB)
+      history/
+        cycle_0001_20260528_175111.json  (0.5 KB)
+        cycle_0001_20260528_180641.json  (0.6 KB)
+        cycle_0002_20260528_175703.json  (0.5 KB)
+        cycle_0002_20260528_181249.json  (0.6 KB)
+        cycle_0003_20260528_181857.json  (0.6 KB)
+        cycle_0004_20260528_182504.json  (0.6 KB)
+        cycle_0005_20260528_183112.json  (0.6 KB)
+        cycle_0006_20260528_183720.json  (0.6 KB)
+        cycle_0007_20260528_184326.json  (0.6 KB)
+        cycle_0008_20260528_184932.json  (0.6 KB)
+        cycle_0009_20260528_185538.json  (0.6 KB)
+        cycle_0010_20260528_190145.json  (0.6 KB)
+        cycle_0011_20260528_190752.json  (0.6 KB)
+        cycle_0012_20260528_191359.json  (0.6 KB)
+        cycle_0013_20260528_192006.json  (0.6 KB)
+        cycle_0014_20260528_192613.json  (0.6 KB)
+        cycle_0015_20260528_193219.json  (0.6 KB)
+        cycle_0016_20260528_193827.json  (0.6 KB)
+        cycle_0017_20260528_194439.json  (0.6 KB)
+        cycle_0018_20260528_195048.json  (0.6 KB)
+        cycle_0019_20260528_195656.json  (0.6 KB)
+        cycle_0020_20260528_200303.json  (0.6 KB)
+        cycle_0021_20260528_200910.json  (0.6 KB)
+        cycle_0022_20260528_201517.json  (0.6 KB)
+        cycle_0023_20260528_202124.json  (0.6 KB)
+        cycle_0024_20260528_202731.json  (0.6 KB)
+        cycle_0025_20260528_203337.json  (0.6 KB)
+        cycle_0026_20260528_203950.json  (0.6 KB)
+        cycle_0027_20260528_204621.json  (0.6 KB)
+        cycle_0028_20260528_205248.json  (0.6 KB)
+        cycle_0029_20260528_205911.json  (0.6 KB)
+        cycle_0030_20260528_210531.json  (0.6 KB)
+        cycle_0031_20260528_211146.json  (0.6 KB)
+        cycle_0032_20260528_211756.json  (0.6 KB)
+        cycle_0033_20260528_212404.json  (0.6 KB)
+        cycle_0034_20260528_213013.json  (0.6 KB)
+        cycle_0035_20260528_213623.json  (0.6 KB)
+        cycle_0036_20260528_214241.json  (0.6 KB)
+        cycle_0037_20260528_214853.json  (0.6 KB)
+        cycle_0038_20260528_215459.json  (0.6 KB)
+        cycle_0039_20260528_220133.json  (0.6 KB)
+        cycle_0040_20260528_220756.json  (0.6 KB)
+        cycle_0041_20260528_221432.json  (0.6 KB)
+        cycle_0042_20260528_222041.json  (0.6 KB)
+        cycle_0043_20260528_222648.json  (0.6 KB)
+        cycle_0044_20260528_223254.json  (0.6 KB)
+        cycle_0045_20260528_223902.json  (0.6 KB)
+        cycle_0046_20260528_224509.json  (0.6 KB)
+        cycle_0047_20260528_225114.json  (0.6 KB)
+        cycle_0048_20260528_225716.json  (0.6 KB)
+        cycle_0049_20260528_230318.json  (0.6 KB)
+        cycle_0050_20260528_230920.json  (0.6 KB)
+        cycle_0051_20260528_231520.json  (0.6 KB)
+        cycle_0052_20260528_232120.json  (0.6 KB)
+        cycle_0053_20260528_232719.json  (0.6 KB)
+        cycle_0054_20260528_233320.json  (0.6 KB)
+        cycle_0055_20260528_233918.json  (0.6 KB)
+        cycle_0056_20260528_234518.json  (0.6 KB)
+        cycle_0057_20260528_235142.json  (0.6 KB)
+        cycle_0058_20260528_235744.json  (0.6 KB)
+        cycle_0059_20260529_000352.json  (0.6 KB)
+        cycle_0060_20260529_000958.json  (0.6 KB)
+        cycle_0061_20260529_001601.json  (0.6 KB)
+        cycle_0062_20260529_002206.json  (0.6 KB)
+        cycle_0063_20260529_002811.json  (0.6 KB)
+        cycle_0064_20260529_003410.json  (0.6 KB)
+        cycle_0065_20260529_004010.json  (0.6 KB)
+        cycle_0066_20260529_004610.json  (0.6 KB)
+        cycle_0067_20260529_005210.json  (0.6 KB)
+        cycle_0068_20260529_005810.json  (0.6 KB)
+        cycle_0069_20260529_010410.json  (0.6 KB)
+        cycle_0070_20260529_011009.json  (0.6 KB)
+        cycle_0071_20260529_011608.json  (0.6 KB)
+        cycle_0072_20260529_012208.json  (0.6 KB)
+        cycle_0073_20260529_012807.json  (0.6 KB)
+        cycle_0074_20260529_013405.json  (0.6 KB)
+        cycle_0075_20260529_014004.json  (0.6 KB)
+        cycle_0076_20260529_014602.json  (0.6 KB)
+        cycle_0077_20260529_015200.json  (0.6 KB)
+        cycle_0078_20260529_015800.json  (0.6 KB)
+        cycle_0079_20260529_020358.json  (0.6 KB)
+        cycle_0080_20260529_020956.json  (0.6 KB)
+        cycle_0081_20260529_021555.json  (0.6 KB)
+        cycle_0082_20260529_022156.json  (0.6 KB)
+        cycle_0083_20260529_022824.json  (0.6 KB)
+        cycle_0084_20260529_023440.json  (0.6 KB)
+        cycle_0085_20260529_024052.json  (0.6 KB)
+        cycle_0086_20260529_024651.json  (0.6 KB)
+        cycle_0087_20260529_025249.json  (0.6 KB)
+        cycle_0088_20260529_025850.json  (0.6 KB)
+        cycle_0089_20260529_030450.json  (0.6 KB)
+        cycle_0090_20260529_031050.json  (0.6 KB)
+        cycle_0091_20260529_031649.json  (0.6 KB)
+        cycle_0092_20260529_032247.json  (0.6 KB)
+        cycle_0093_20260529_032844.json  (0.6 KB)
+        cycle_0094_20260529_033440.json  (0.6 KB)
+        cycle_0095_20260529_034037.json  (0.6 KB)
+        cycle_0096_20260529_034633.json  (0.6 KB)
+        cycle_0097_20260529_035229.json  (0.6 KB)
+        cycle_0098_20260529_035826.json  (0.6 KB)
+        cycle_0099_20260529_040425.json  (0.6 KB)
+        cycle_0100_20260529_041022.json  (0.6 KB)
+        cycle_0101_20260529_041618.json  (0.6 KB)
+        cycle_0102_20260529_042216.json  (0.6 KB)
+        cycle_0103_20260529_042831.json  (0.6 KB)
+        cycle_0104_20260529_043440.json  (0.6 KB)
+        cycle_0105_20260529_044048.json  (0.6 KB)
+        cycle_0106_20260529_044652.json  (0.6 KB)
+        cycle_0107_20260529_045255.json  (0.6 KB)

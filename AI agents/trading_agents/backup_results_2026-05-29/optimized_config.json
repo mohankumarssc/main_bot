@@ -1,0 +1,77 @@
+{
+  "BTCUSD": {
+    "symbol": "BTCUSD",
+    "rule_name": "BTCUSD_H4_LONG_ATRxRSI_v2",
+    "timeframe": "H4",
+    "direction": "LONG",
+    "conditions": [
+      {
+        "feature": "atr_ratio",
+        "op": ">",
+        "value": 0.011
+      },
+      {
+        "feature": "rsi_21",
+        "op": ">",
+        "value": 70.8793
+      }
+    ],
+    "atr_tp_mult": 3.5,
+    "atr_sl_mult": 1.5,
+    "horizon": 20,
+    "metrics": {
+      "trades": 31,
+      "win_rate": 61.29,
+      "sharpe_ratio": 7.309,
+      "profit_factor": 2.89,
+      "total_return_pct": 106.64,
+      "max_drawdown_pct": -9.36,
+      "profit_10k": 1066.4,
+      "atr_tp_hits": 13,
+      "atr_sl_hits": 11,
+      "horizon_hits": 7,
+      "atr_effectiveness_pct": 77.42,
+      "composite_score": 2.198
+    }
+  },
+  "XAUUSD": {
+    "symbol": "XAUUSD",
+    "rule_name": "XAUUSD_H4_LONG_RSIxMACD_v1",
+    "timeframe": "H4",
+    "direction": "LONG",
+    "conditions": [
+      {
+        "feature": "rsi_7",
+        "op": "<=",
+        "value": 41.8674
+      },
+      {
+        "feature": "macd_signal",
+        "op": "<=",
+        "value": -6.9518
+      },
+      {
+        "feature": "rsi_7",
+        "op": ">",
+        "value": 27.3337
+      }
+    ],
+    "atr_tp_mult": 3.5,
+    "atr_sl_mult": 1.5,
+    "horizon": 20,
+    "metrics": {
+      "trades": 31,
+      "win_rate": 54.84,
+      "sharpe_ratio": 6.4,
+      "profit_factor": 2.64,
+      "total_return_pct": 38.52,
+      "max_drawdown_pct": -2.97,
+      "profit_10k": 385.2,
+      "atr_tp_hits": 13,
+      "atr_sl_hits": 13,
+      "horizon_hits": 5,
+      "atr_effectiveness_pct": 83.87,
+      "composite_score": 2.629
+    }
+  }
+}

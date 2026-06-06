@@ -1,0 +1,134 @@
+{
+  "rule_name": "DXY_D1_RANGE_LOW_VOL_SWING_TRADING_SHORT_LOW_RISK_RSIxEMAxMACD_v2",
+  "symbol": "DXY",
+  "timeframe": "D1",
+  "direction": "SHORT",
+  "conditions": [
+    {
+      "feature": "rsi_14",
+      "op": "<=",
+      "value": 57.4613
+    },
+    {
+      "feature": "close_to_ema9",
+      "op": "<=",
+      "value": 0.9983
+    },
+    {
+      "feature": "macd_hist",
+      "op": ">",
+      "value": -0.0304
+    }
+  ],
+  "atr_tp_mult": 1.5,
+  "atr_sl_mult": 0.75,
+  "horizon": 14,
+  "regime": "RANGE_LOW_VOL",
+  "style": "SWING_TRADING",
+  "risk_level": "LOW_RISK",
+  "metrics": {
+    "rule_name": "DXY_D1_RANGE_LOW_VOL_SWING_TRADING_SHORT_LOW_RISK_RSIxEMAxMACD_v2",
+    "symbol": "DXY",
+    "timeframe": "D1",
+    "direction": "SHORT",
+    "regime": "RANGE_LOW_VOL",
+    "style": "SWING_TRADING",
+    "risk_level": "LOW_RISK",
+    "trades": 10,
+    "win_rate": 50.0,
+    "sharpe_ratio": 5.02,
+    "profit_factor": 2.0,
+    "total_return_pct": 9.36,
+    "profit_10k": 93.55,
+    "max_drawdown_pct": -5.52,
+    "atr_effectiveness_pct": 100.0,
+    "atr_tp_hits": 5,
+    "atr_sl_hits": 5,
+    "horizon_hits": 0
+  },
+  "equity_curve": [
+    1000.0,
+    1037.5,
+    1018.05,
+    998.96,
+    980.23,
+    1016.99,
+    997.92,
+    1035.34,
+    1074.17,
+    1054.02,
+    1093.55
+  ],
+  "trades_list": [
+    {
+      "pnl_pct": 2.25,
+      "exit": "TP",
+      "bars": 4,
+      "time": "2023-11-19",
+      "equity": 1037.5
+    },
+    {
+      "pnl_pct": -1.125,
+      "exit": "SL",
+      "bars": 1,
+      "time": "2024-06-04",
+      "equity": 1018.05
+    },
+    {
+      "pnl_pct": -1.125,
+      "exit": "SL",
+      "bars": 3,
+      "time": "2024-10-07",
+      "equity": 998.96
+    },
+    {
+      "pnl_pct": -1.125,
+      "exit": "SL",
+      "bars": 1,
+      "time": "2025-01-07",
+      "equity": 980.23
+    },
+    {
+      "pnl_pct": 2.25,
+      "exit": "TP",
+      "bars": 1,
+      "time": "2025-03-04",
+      "equity": 1016.99
+    },
+    {
+      "pnl_pct": -1.125,
+      "exit": "SL",
+      "bars": 1,
+      "time": "2025-05-07",
+      "equity": 997.92
+    },
+    {
+      "pnl_pct": 2.25,
+      "exit": "TP",
+      "bars": 2,
+      "time": "2025-05-21",
+      "equity": 1035.34
+    },
+    {
+      "pnl_pct": 2.25,
+      "exit": "TP",
+      "bars": 1,
+      "time": "2025-06-12",
+      "equity": 1074.17
+    },
+    {
+      "pnl_pct": -1.125,
+      "exit": "SL",
+      "bars": 7,
+      "time": "2025-07-15",
+      "equity": 1054.02
+    },
+    {
+      "pnl_pct": 2.25,
+      "exit": "TP",
+      "bars": 3,
+      "time": "2025-07-24",
+      "equity": 1093.55
+    }
+  ]
+}

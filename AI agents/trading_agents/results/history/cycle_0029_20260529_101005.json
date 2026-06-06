@@ -1,0 +1,17 @@
+{
+  "cycle": 29,
+  "timestamp": "2026-05-29T10:09:38.494791",
+  "agents": {
+    "data_feeder": "OK",
+    "strategy_miner": "CATCH_UP_SKIPPED",
+    "risk_signal": "CATCH_UP_SKIPPED",
+    "risk_signal_evaluation": "OK (32 passed)",
+    "coder": "OK",
+    "healer": "OK",
+    "visualizer": "OK",
+    "gemini_router": "SKIPPED — 21h 26m until daily run"
+  },
+  "winners": {},
+  "status": "COMPLETE",
+  "elapsed_seconds": 27.4
+}

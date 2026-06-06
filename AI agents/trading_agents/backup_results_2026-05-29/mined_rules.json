@@ -1,0 +1,2615 @@
+[
+  {
+    "rule_name": "BTCUSD_H1_LONG_ATRxSMAxRSI_v1",
+    "symbol": "BTCUSD",
+    "timeframe": "H1",
+    "direction": "LONG",
+    "win_rate_estimate": 41.98,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "atr_ratio",
+        "op": "<=",
+        "value": 0.0067
+      },
+      {
+        "feature": "close_to_sma50",
+        "op": ">",
+        "value": 0.9962
+      },
+      {
+        "feature": "rsi_21",
+        "op": ">",
+        "value": 68.495
+      }
+    ],
+    "atr_tp_mult": 3.5,
+    "atr_sl_mult": 1.5,
+    "horizon": 20
+  },
+  {
+    "rule_name": "BTCUSD_H1_LONG_ATRxSMAxRSI_v2",
+    "symbol": "BTCUSD",
+    "timeframe": "H1",
+    "direction": "LONG",
+    "win_rate_estimate": 24.65,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "atr_ratio",
+        "op": "<=",
+        "value": 0.0067
+      },
+      {
+        "feature": "close_to_sma50",
+        "op": ">",
+        "value": 0.9962
+      },
+      {
+        "feature": "rsi_21",
+        "op": "<=",
+        "value": 68.495
+      }
+    ],
+    "atr_tp_mult": 3.5,
+    "atr_sl_mult": 1.5,
+    "horizon": 20
+  },
+  {
+    "rule_name": "BTCUSD_H1_LONG_ATRxSMAxVOL_v3",
+    "symbol": "BTCUSD",
+    "timeframe": "H1",
+    "direction": "LONG",
+    "win_rate_estimate": 22.62,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "atr_ratio",
+        "op": "<=",
+        "value": 0.0067
+      },
+      {
+        "feature": "close_to_sma50",
+        "op": "<=",
+        "value": 0.9962
+      },
+      {
+        "feature": "volume_spread",
+        "op": "<=",
+        "value": 13958.5591
+      }
+    ],
+    "atr_tp_mult": 3.5,
+    "atr_sl_mult": 1.5,
+    "horizon": 20
+  },
+  {
+    "rule_name": "BTCUSD_H1_SHORT_SMAxATR_v1",
+    "symbol": "BTCUSD",
+    "timeframe": "H1",
+    "direction": "SHORT",
+    "win_rate_estimate": 28.44,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "close_to_sma200",
+        "op": "<=",
+        "value": 1.0576
+      },
+      {
+        "feature": "atr_ratio",
+        "op": "<=",
+        "value": 0.0059
+      },
+      {
+        "feature": "close_to_sma50",
+        "op": "<=",
+        "value": 0.9986
+      }
+    ],
+    "atr_tp_mult": 3.5,
+    "atr_sl_mult": 1.5,
+    "horizon": 20
+  },
+  {
+    "rule_name": "BTCUSD_H1_SHORT_SMAxMACD_v2",
+    "symbol": "BTCUSD",
+    "timeframe": "H1",
+    "direction": "SHORT",
+    "win_rate_estimate": 23.05,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "close_to_sma200",
+        "op": ">",
+        "value": 1.0576
+      },
+      {
+        "feature": "macd_line",
+        "op": ">",
+        "value": 775.0195
+      },
+      {
+        "feature": "macd_hist",
+        "op": ">",
+        "value": 40.7522
+      }
+    ],
+    "atr_tp_mult": 3.5,
+    "atr_sl_mult": 1.5,
+    "horizon": 20
+  },
+  {
+    "rule_name": "BTCUSD_H1_SHORT_SMAxATR_v3",
+    "symbol": "BTCUSD",
+    "timeframe": "H1",
+    "direction": "SHORT",
+    "win_rate_estimate": 19.25,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "close_to_sma200",
+        "op": "<=",
+        "value": 1.0576
+      },
+      {
+        "feature": "atr_ratio",
+        "op": "<=",
+        "value": 0.0059
+      },
+      {
+        "feature": "close_to_sma50",
+        "op": ">",
+        "value": 0.9986
+      }
+    ],
+    "atr_tp_mult": 3.5,
+    "atr_sl_mult": 1.5,
+    "horizon": 20
+  },
+  {
+    "rule_name": "BTCUSD_H4_LONG_ATRxMACDxSMA_v1",
+    "symbol": "BTCUSD",
+    "timeframe": "H4",
+    "direction": "LONG",
+    "win_rate_estimate": 45.7,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "atr_ratio",
+        "op": "<=",
+        "value": 0.011
+      },
+      {
+        "feature": "macd_hist",
+        "op": ">",
+        "value": -59.9588
+      },
+      {
+        "feature": "close_to_sma200",
+        "op": ">",
+        "value": 0.9873
+      }
+    ],
+    "atr_tp_mult": 3.5,
+    "atr_sl_mult": 1.5,
+    "horizon": 20
+  },
+  {
+    "rule_name": "BTCUSD_H4_LONG_ATRxRSI_v2",
+    "symbol": "BTCUSD",
+    "timeframe": "H4",
+    "direction": "LONG",
+    "win_rate_estimate": 45.09,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "atr_ratio",
+        "op": ">",
+        "value": 0.011
+      },
+      {
+        "feature": "rsi_21",
+        "op": ">",
+        "value": 70.8793
+      }
+    ],
+    "atr_tp_mult": 3.5,
+    "atr_sl_mult": 1.5,
+    "horizon": 20
+  },
+  {
+    "rule_name": "BTCUSD_H4_LONG_ATRxRSIxSMA_v3",
+    "symbol": "BTCUSD",
+    "timeframe": "H4",
+    "direction": "LONG",
+    "win_rate_estimate": 30.83,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "atr_ratio",
+        "op": ">",
+        "value": 0.011
+      },
+      {
+        "feature": "rsi_21",
+        "op": "<=",
+        "value": 70.8793
+      },
+      {
+        "feature": "close_to_sma200",
+        "op": "<=",
+        "value": 0.9362
+      }
+    ],
+    "atr_tp_mult": 3.5,
+    "atr_sl_mult": 1.5,
+    "horizon": 20
+  },
+  {
+    "rule_name": "BTCUSD_H4_SHORT_ATRxSMA_v1",
+    "symbol": "BTCUSD",
+    "timeframe": "H4",
+    "direction": "SHORT",
+    "win_rate_estimate": 53.5,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "atr_ratio",
+        "op": "<=",
+        "value": 0.012
+      },
+      {
+        "feature": "close_to_sma200",
+        "op": "<=",
+        "value": 0.9733
+      },
+      {
+        "feature": "close_to_sma200",
+        "op": ">",
+        "value": 0.9198
+      }
+    ],
+    "atr_tp_mult": 3.5,
+    "atr_sl_mult": 1.5,
+    "horizon": 20
+  },
+  {
+    "rule_name": "BTCUSD_H4_SHORT_ATRxSMAxMACD_v2",
+    "symbol": "BTCUSD",
+    "timeframe": "H4",
+    "direction": "SHORT",
+    "win_rate_estimate": 35.62,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "atr_ratio",
+        "op": "<=",
+        "value": 0.012
+      },
+      {
+        "feature": "close_to_sma200",
+        "op": ">",
+        "value": 0.9733
+      },
+      {
+        "feature": "macd_signal",
+        "op": ">",
+        "value": 524.6288
+      }
+    ],
+    "atr_tp_mult": 3.5,
+    "atr_sl_mult": 1.5,
+    "horizon": 20
+  },
+  {
+    "rule_name": "BTCUSD_H4_SHORT_ATRxVOLxEMA_v3",
+    "symbol": "BTCUSD",
+    "timeframe": "H4",
+    "direction": "SHORT",
+    "win_rate_estimate": 28.91,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "atr_ratio",
+        "op": ">",
+        "value": 0.012
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 1.2365
+      },
+      {
+        "feature": "close_to_ema9",
+        "op": "<=",
+        "value": 0.9889
+      }
+    ],
+    "atr_tp_mult": 3.5,
+    "atr_sl_mult": 1.5,
+    "horizon": 20
+  },
+  {
+    "rule_name": "BTCUSD_M15_LONG_MACDxSMAxATR_v1",
+    "symbol": "BTCUSD",
+    "timeframe": "M15",
+    "direction": "LONG",
+    "win_rate_estimate": 61.54,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "macd_signal",
+        "op": "<=",
+        "value": -130.9416
+      },
+      {
+        "feature": "close_to_sma200",
+        "op": "<=",
+        "value": 0.9356
+      },
+      {
+        "feature": "atr_ratio",
+        "op": "<=",
+        "value": 0.01
+      }
+    ],
+    "atr_tp_mult": 2.5,
+    "atr_sl_mult": 1.25,
+    "horizon": 30
+  },
+  {
+    "rule_name": "BTCUSD_M15_LONG_MACDxVOL_v2",
+    "symbol": "BTCUSD",
+    "timeframe": "M15",
+    "direction": "LONG",
+    "win_rate_estimate": 31.9,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "macd_signal",
+        "op": ">",
+        "value": -130.9416
+      },
+      {
+        "feature": "macd_signal",
+        "op": "<=",
+        "value": 621.796
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 0.3136
+      }
+    ],
+    "atr_tp_mult": 2.5,
+    "atr_sl_mult": 1.25,
+    "horizon": 30
+  },
+  {
+    "rule_name": "BTCUSD_M15_LONG_MACDxSMAxATR_v3",
+    "symbol": "BTCUSD",
+    "timeframe": "M15",
+    "direction": "LONG",
+    "win_rate_estimate": 29.25,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "macd_signal",
+        "op": "<=",
+        "value": -130.9416
+      },
+      {
+        "feature": "close_to_sma200",
+        "op": "<=",
+        "value": 0.9356
+      },
+      {
+        "feature": "atr_ratio",
+        "op": ">",
+        "value": 0.01
+      }
+    ],
+    "atr_tp_mult": 2.5,
+    "atr_sl_mult": 1.25,
+    "horizon": 30
+  },
+  {
+    "rule_name": "BTCUSD_M15_SHORT_ATRxRSIxMACD_v1",
+    "symbol": "BTCUSD",
+    "timeframe": "M15",
+    "direction": "SHORT",
+    "win_rate_estimate": 51.12,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "atr_ratio",
+        "op": ">",
+        "value": 0.0036
+      },
+      {
+        "feature": "rsi_21",
+        "op": ">",
+        "value": 42.4319
+      },
+      {
+        "feature": "macd_signal",
+        "op": ">",
+        "value": 916.8293
+      }
+    ],
+    "atr_tp_mult": 2.5,
+    "atr_sl_mult": 1.25,
+    "horizon": 30
+  },
+  {
+    "rule_name": "BTCUSD_M15_SHORT_ATRxVOLxSMA_v2",
+    "symbol": "BTCUSD",
+    "timeframe": "M15",
+    "direction": "SHORT",
+    "win_rate_estimate": 36.23,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "atr_ratio",
+        "op": "<=",
+        "value": 0.0036
+      },
+      {
+        "feature": "volume_spread",
+        "op": "<=",
+        "value": 88451.3203
+      },
+      {
+        "feature": "close_to_sma200",
+        "op": "<=",
+        "value": 0.9896
+      }
+    ],
+    "atr_tp_mult": 2.5,
+    "atr_sl_mult": 1.25,
+    "horizon": 30
+  },
+  {
+    "rule_name": "BTCUSD_M15_SHORT_ATRxRSIxSMA_v3",
+    "symbol": "BTCUSD",
+    "timeframe": "M15",
+    "direction": "SHORT",
+    "win_rate_estimate": 32.38,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "atr_ratio",
+        "op": ">",
+        "value": 0.0036
+      },
+      {
+        "feature": "rsi_21",
+        "op": "<=",
+        "value": 42.4319
+      },
+      {
+        "feature": "close_to_sma200",
+        "op": ">",
+        "value": 0.9402
+      }
+    ],
+    "atr_tp_mult": 2.5,
+    "atr_sl_mult": 1.25,
+    "horizon": 30
+  },
+  {
+    "rule_name": "BTCUSD_M30_LONG_VOLxMACDxSMA_v1",
+    "symbol": "BTCUSD",
+    "timeframe": "M30",
+    "direction": "LONG",
+    "win_rate_estimate": 40.53,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "volume_ratio",
+        "op": "<=",
+        "value": 0.4687
+      },
+      {
+        "feature": "macd_signal",
+        "op": ">",
+        "value": 185.7085
+      },
+      {
+        "feature": "close_to_sma50",
+        "op": "<=",
+        "value": 1.0272
+      }
+    ],
+    "atr_tp_mult": 2.5,
+    "atr_sl_mult": 1.25,
+    "horizon": 30
+  },
+  {
+    "rule_name": "BTCUSD_M30_LONG_VOLxMACD_v2",
+    "symbol": "BTCUSD",
+    "timeframe": "M30",
+    "direction": "LONG",
+    "win_rate_estimate": 38.51,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 0.4687
+      },
+      {
+        "feature": "macd_hist",
+        "op": "<=",
+        "value": -58.0498
+      },
+      {
+        "feature": "volume_spread",
+        "op": ">",
+        "value": 88850.6406
+      }
+    ],
+    "atr_tp_mult": 2.5,
+    "atr_sl_mult": 1.25,
+    "horizon": 30
+  },
+  {
+    "rule_name": "BTCUSD_M30_LONG_VOLxMACD_v3",
+    "symbol": "BTCUSD",
+    "timeframe": "M30",
+    "direction": "LONG",
+    "win_rate_estimate": 32.87,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 0.4687
+      },
+      {
+        "feature": "macd_hist",
+        "op": ">",
+        "value": -58.0498
+      },
+      {
+        "feature": "macd_line",
+        "op": "<=",
+        "value": 817.8026
+      }
+    ],
+    "atr_tp_mult": 2.5,
+    "atr_sl_mult": 1.25,
+    "horizon": 30
+  },
+  {
+    "rule_name": "BTCUSD_M30_SHORT_VOLxATRxMACD_v1",
+    "symbol": "BTCUSD",
+    "timeframe": "M30",
+    "direction": "SHORT",
+    "win_rate_estimate": 55.0,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "volume_spread",
+        "op": "<=",
+        "value": 50619.9004
+      },
+      {
+        "feature": "atr_ratio",
+        "op": ">",
+        "value": 0.0049
+      },
+      {
+        "feature": "macd_signal",
+        "op": ">",
+        "value": 870.6692
+      }
+    ],
+    "atr_tp_mult": 2.5,
+    "atr_sl_mult": 1.25,
+    "horizon": 30
+  },
+  {
+    "rule_name": "BTCUSD_M30_SHORT_VOLxATRxMACD_v2",
+    "symbol": "BTCUSD",
+    "timeframe": "M30",
+    "direction": "SHORT",
+    "win_rate_estimate": 47.12,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "volume_spread",
+        "op": "<=",
+        "value": 50619.9004
+      },
+      {
+        "feature": "atr_ratio",
+        "op": "<=",
+        "value": 0.0049
+      },
+      {
+        "feature": "macd_hist",
+        "op": "<=",
+        "value": -122.1729
+      }
+    ],
+    "atr_tp_mult": 2.5,
+    "atr_sl_mult": 1.25,
+    "horizon": 30
+  },
+  {
+    "rule_name": "BTCUSD_M30_SHORT_VOLxSMAxATR_v3",
+    "symbol": "BTCUSD",
+    "timeframe": "M30",
+    "direction": "SHORT",
+    "win_rate_estimate": 36.88,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "volume_spread",
+        "op": ">",
+        "value": 50619.9004
+      },
+      {
+        "feature": "close_to_sma200",
+        "op": "<=",
+        "value": 0.9748
+      },
+      {
+        "feature": "atr_ratio",
+        "op": "<=",
+        "value": 0.0101
+      }
+    ],
+    "atr_tp_mult": 2.5,
+    "atr_sl_mult": 1.25,
+    "horizon": 30
+  },
+  {
+    "rule_name": "BTCUSD_M5_LONG_ATRxVOL_v1",
+    "symbol": "BTCUSD",
+    "timeframe": "M5",
+    "direction": "LONG",
+    "win_rate_estimate": 73.0,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "atr_ratio",
+        "op": "<=",
+        "value": 0.0005
+      },
+      {
+        "feature": "volume_spread",
+        "op": "<=",
+        "value": 39708.2754
+      },
+      {
+        "feature": "atr_ratio",
+        "op": "<=",
+        "value": 0.0003
+      }
+    ],
+    "atr_tp_mult": 1.5,
+    "atr_sl_mult": 1.0,
+    "horizon": 40
+  },
+  {
+    "rule_name": "BTCUSD_M5_LONG_ATRxVOLxMACD_v2",
+    "symbol": "BTCUSD",
+    "timeframe": "M5",
+    "direction": "LONG",
+    "win_rate_estimate": 63.16,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "atr_ratio",
+        "op": "<=",
+        "value": 0.0005
+      },
+      {
+        "feature": "volume_spread",
+        "op": ">",
+        "value": 39708.2754
+      },
+      {
+        "feature": "macd_signal",
+        "op": "<=",
+        "value": -16.0818
+      }
+    ],
+    "atr_tp_mult": 1.5,
+    "atr_sl_mult": 1.0,
+    "horizon": 40
+  },
+  {
+    "rule_name": "BTCUSD_M5_LONG_ATRxVOL_v3",
+    "symbol": "BTCUSD",
+    "timeframe": "M5",
+    "direction": "LONG",
+    "win_rate_estimate": 54.55,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "atr_ratio",
+        "op": "<=",
+        "value": 0.0005
+      },
+      {
+        "feature": "volume_spread",
+        "op": "<=",
+        "value": 39708.2754
+      },
+      {
+        "feature": "atr_ratio",
+        "op": ">",
+        "value": 0.0003
+      }
+    ],
+    "atr_tp_mult": 1.5,
+    "atr_sl_mult": 1.0,
+    "horizon": 40
+  },
+  {
+    "rule_name": "BTCUSD_M5_SHORT_RSIxSMAxVOL_v1",
+    "symbol": "BTCUSD",
+    "timeframe": "M5",
+    "direction": "SHORT",
+    "win_rate_estimate": 52.25,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "rsi_14",
+        "op": "<=",
+        "value": 39.176
+      },
+      {
+        "feature": "close_to_sma50",
+        "op": "<=",
+        "value": 0.9974
+      },
+      {
+        "feature": "volume_change",
+        "op": "<=",
+        "value": -0.5858
+      }
+    ],
+    "atr_tp_mult": 1.5,
+    "atr_sl_mult": 1.0,
+    "horizon": 40
+  },
+  {
+    "rule_name": "BTCUSD_M5_SHORT_RSIxSMAxVOL_v2",
+    "symbol": "BTCUSD",
+    "timeframe": "M5",
+    "direction": "SHORT",
+    "win_rate_estimate": 48.39,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "rsi_14",
+        "op": ">",
+        "value": 39.176
+      },
+      {
+        "feature": "close_to_sma200",
+        "op": "<=",
+        "value": 0.9842
+      },
+      {
+        "feature": "volume_spread",
+        "op": "<=",
+        "value": 45431.6953
+      }
+    ],
+    "atr_tp_mult": 1.5,
+    "atr_sl_mult": 1.0,
+    "horizon": 40
+  },
+  {
+    "rule_name": "BTCUSD_M5_SHORT_RSIxSMAxVOL_v3",
+    "symbol": "BTCUSD",
+    "timeframe": "M5",
+    "direction": "SHORT",
+    "win_rate_estimate": 41.75,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "rsi_14",
+        "op": ">",
+        "value": 39.176
+      },
+      {
+        "feature": "close_to_sma200",
+        "op": "<=",
+        "value": 0.9842
+      },
+      {
+        "feature": "volume_spread",
+        "op": ">",
+        "value": 45431.6953
+      }
+    ],
+    "atr_tp_mult": 1.5,
+    "atr_sl_mult": 1.0,
+    "horizon": 40
+  },
+  {
+    "rule_name": "XAUUSD_H1_LONG_ATRxMACD_v1",
+    "symbol": "XAUUSD",
+    "timeframe": "H1",
+    "direction": "LONG",
+    "win_rate_estimate": 52.08,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "atr_ratio",
+        "op": ">",
+        "value": 0.0023
+      },
+      {
+        "feature": "macd_hist",
+        "op": ">",
+        "value": -1.5787
+      },
+      {
+        "feature": "macd_line",
+        "op": ">",
+        "value": 17.4736
+      }
+    ],
+    "atr_tp_mult": 3.5,
+    "atr_sl_mult": 1.5,
+    "horizon": 20
+  },
+  {
+    "rule_name": "XAUUSD_H1_LONG_ATRxSMA_v2",
+    "symbol": "XAUUSD",
+    "timeframe": "H1",
+    "direction": "LONG",
+    "win_rate_estimate": 39.27,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "atr_ratio",
+        "op": "<=",
+        "value": 0.0023
+      },
+      {
+        "feature": "close_to_sma200",
+        "op": ">",
+        "value": 0.9995
+      },
+      {
+        "feature": "close_to_sma50",
+        "op": "<=",
+        "value": 1.0049
+      }
+    ],
+    "atr_tp_mult": 3.5,
+    "atr_sl_mult": 1.5,
+    "horizon": 20
+  },
+  {
+    "rule_name": "XAUUSD_H1_LONG_ATRxSMAxVOL_v3",
+    "symbol": "XAUUSD",
+    "timeframe": "H1",
+    "direction": "LONG",
+    "win_rate_estimate": 28.28,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "atr_ratio",
+        "op": "<=",
+        "value": 0.0023
+      },
+      {
+        "feature": "close_to_sma200",
+        "op": "<=",
+        "value": 0.9995
+      },
+      {
+        "feature": "volume_spread",
+        "op": "<=",
+        "value": 2.7889
+      }
+    ],
+    "atr_tp_mult": 3.5,
+    "atr_sl_mult": 1.5,
+    "horizon": 20
+  },
+  {
+    "rule_name": "XAUUSD_H1_SHORT_MACDxSMA_v1",
+    "symbol": "XAUUSD",
+    "timeframe": "H1",
+    "direction": "SHORT",
+    "win_rate_estimate": 35.19,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "macd_hist",
+        "op": ">",
+        "value": 0.5643
+      },
+      {
+        "feature": "close_to_sma200",
+        "op": ">",
+        "value": 0.9892
+      },
+      {
+        "feature": "close_to_sma200",
+        "op": "<=",
+        "value": 0.9918
+      }
+    ],
+    "atr_tp_mult": 3.5,
+    "atr_sl_mult": 1.5,
+    "horizon": 20
+  },
+  {
+    "rule_name": "XAUUSD_H1_SHORT_MACDxSMAxRSI_v2",
+    "symbol": "XAUUSD",
+    "timeframe": "H1",
+    "direction": "SHORT",
+    "win_rate_estimate": 31.83,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "macd_hist",
+        "op": "<=",
+        "value": 0.5643
+      },
+      {
+        "feature": "close_to_sma50",
+        "op": ">",
+        "value": 0.9799
+      },
+      {
+        "feature": "rsi_21",
+        "op": "<=",
+        "value": 35.8007
+      }
+    ],
+    "atr_tp_mult": 3.5,
+    "atr_sl_mult": 1.5,
+    "horizon": 20
+  },
+  {
+    "rule_name": "XAUUSD_H1_SHORT_MACDxSMAxRSI_v3",
+    "symbol": "XAUUSD",
+    "timeframe": "H1",
+    "direction": "SHORT",
+    "win_rate_estimate": 20.2,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "macd_hist",
+        "op": "<=",
+        "value": 0.5643
+      },
+      {
+        "feature": "close_to_sma50",
+        "op": ">",
+        "value": 0.9799
+      },
+      {
+        "feature": "rsi_21",
+        "op": ">",
+        "value": 35.8007
+      }
+    ],
+    "atr_tp_mult": 3.5,
+    "atr_sl_mult": 1.5,
+    "horizon": 20
+  },
+  {
+    "rule_name": "XAUUSD_H4_LONG_RSIxMACD_v1",
+    "symbol": "XAUUSD",
+    "timeframe": "H4",
+    "direction": "LONG",
+    "win_rate_estimate": 45.31,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "rsi_7",
+        "op": "<=",
+        "value": 41.8674
+      },
+      {
+        "feature": "macd_signal",
+        "op": "<=",
+        "value": -6.9518
+      },
+      {
+        "feature": "rsi_7",
+        "op": ">",
+        "value": 27.3337
+      }
+    ],
+    "atr_tp_mult": 3.5,
+    "atr_sl_mult": 1.5,
+    "horizon": 20
+  },
+  {
+    "rule_name": "XAUUSD_H4_LONG_RSIxATRxMACD_v2",
+    "symbol": "XAUUSD",
+    "timeframe": "H4",
+    "direction": "LONG",
+    "win_rate_estimate": 40.51,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "rsi_7",
+        "op": ">",
+        "value": 41.8674
+      },
+      {
+        "feature": "atr_ratio",
+        "op": "<=",
+        "value": 0.0052
+      },
+      {
+        "feature": "macd_signal",
+        "op": ">",
+        "value": -0.3281
+      }
+    ],
+    "atr_tp_mult": 3.5,
+    "atr_sl_mult": 1.5,
+    "horizon": 20
+  },
+  {
+    "rule_name": "XAUUSD_H4_LONG_RSIxATRxSMA_v3",
+    "symbol": "XAUUSD",
+    "timeframe": "H4",
+    "direction": "LONG",
+    "win_rate_estimate": 39.45,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "rsi_7",
+        "op": ">",
+        "value": 41.8674
+      },
+      {
+        "feature": "atr_ratio",
+        "op": ">",
+        "value": 0.0052
+      },
+      {
+        "feature": "close_to_sma200",
+        "op": "<=",
+        "value": 1.0136
+      }
+    ],
+    "atr_tp_mult": 3.5,
+    "atr_sl_mult": 1.5,
+    "horizon": 20
+  },
+  {
+    "rule_name": "XAUUSD_H4_SHORT_SMA_v1",
+    "symbol": "XAUUSD",
+    "timeframe": "H4",
+    "direction": "SHORT",
+    "win_rate_estimate": 35.73,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "close_to_sma50",
+        "op": "<=",
+        "value": 0.9991
+      },
+      {
+        "feature": "close_to_sma200",
+        "op": ">",
+        "value": 0.994
+      },
+      {
+        "feature": "close_to_sma50",
+        "op": ">",
+        "value": 0.9882
+      }
+    ],
+    "atr_tp_mult": 3.5,
+    "atr_sl_mult": 1.5,
+    "horizon": 20
+  },
+  {
+    "rule_name": "XAUUSD_H4_SHORT_SMAxMACD_v2",
+    "symbol": "XAUUSD",
+    "timeframe": "H4",
+    "direction": "SHORT",
+    "win_rate_estimate": 29.81,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "close_to_sma50",
+        "op": ">",
+        "value": 0.9991
+      },
+      {
+        "feature": "macd_signal",
+        "op": ">",
+        "value": 11.5644
+      },
+      {
+        "feature": "close_to_sma200",
+        "op": "<=",
+        "value": 1.0551
+      }
+    ],
+    "atr_tp_mult": 3.5,
+    "atr_sl_mult": 1.5,
+    "horizon": 20
+  },
+  {
+    "rule_name": "XAUUSD_H4_SHORT_SMA_v3",
+    "symbol": "XAUUSD",
+    "timeframe": "H4",
+    "direction": "SHORT",
+    "win_rate_estimate": 23.71,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "close_to_sma50",
+        "op": "<=",
+        "value": 0.9991
+      },
+      {
+        "feature": "close_to_sma200",
+        "op": "<=",
+        "value": 0.994
+      },
+      {
+        "feature": "close_to_sma200",
+        "op": "<=",
+        "value": 0.9754
+      }
+    ],
+    "atr_tp_mult": 3.5,
+    "atr_sl_mult": 1.5,
+    "horizon": 20
+  },
+  {
+    "rule_name": "XAUUSD_M15_LONG_ATRxMACDxSMA_v1",
+    "symbol": "XAUUSD",
+    "timeframe": "M15",
+    "direction": "LONG",
+    "win_rate_estimate": 68.42,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "atr_ratio",
+        "op": "<=",
+        "value": 0.0012
+      },
+      {
+        "feature": "macd_signal",
+        "op": ">",
+        "value": 4.2444
+      },
+      {
+        "feature": "close_to_sma200",
+        "op": "<=",
+        "value": 1.0136
+      }
+    ],
+    "atr_tp_mult": 2.5,
+    "atr_sl_mult": 1.25,
+    "horizon": 30
+  },
+  {
+    "rule_name": "XAUUSD_M15_LONG_ATRxMACDxSMA_v2",
+    "symbol": "XAUUSD",
+    "timeframe": "M15",
+    "direction": "LONG",
+    "win_rate_estimate": 59.0,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "atr_ratio",
+        "op": ">",
+        "value": 0.0012
+      },
+      {
+        "feature": "macd_signal",
+        "op": "<=",
+        "value": 4.9625
+      },
+      {
+        "feature": "close_to_sma200",
+        "op": "<=",
+        "value": 0.9728
+      }
+    ],
+    "atr_tp_mult": 2.5,
+    "atr_sl_mult": 1.25,
+    "horizon": 30
+  },
+  {
+    "rule_name": "XAUUSD_M15_LONG_ATRxMACDxSMA_v3",
+    "symbol": "XAUUSD",
+    "timeframe": "M15",
+    "direction": "LONG",
+    "win_rate_estimate": 41.41,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "atr_ratio",
+        "op": ">",
+        "value": 0.0012
+      },
+      {
+        "feature": "macd_signal",
+        "op": ">",
+        "value": 4.9625
+      },
+      {
+        "feature": "close_to_sma200",
+        "op": ">",
+        "value": 1.0104
+      }
+    ],
+    "atr_tp_mult": 2.5,
+    "atr_sl_mult": 1.25,
+    "horizon": 30
+  },
+  {
+    "rule_name": "XAUUSD_M15_SHORT_VOLxMACD_v1",
+    "symbol": "XAUUSD",
+    "timeframe": "M15",
+    "direction": "SHORT",
+    "win_rate_estimate": 30.09,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 0.4707
+      },
+      {
+        "feature": "volume_spread",
+        "op": ">",
+        "value": 4.6306
+      },
+      {
+        "feature": "macd_line",
+        "op": "<=",
+        "value": 6.9512
+      }
+    ],
+    "atr_tp_mult": 2.5,
+    "atr_sl_mult": 1.25,
+    "horizon": 30
+  },
+  {
+    "rule_name": "XAUUSD_M15_SHORT_VOLxRSI_v2",
+    "symbol": "XAUUSD",
+    "timeframe": "M15",
+    "direction": "SHORT",
+    "win_rate_estimate": 28.59,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "volume_ratio",
+        "op": "<=",
+        "value": 0.4707
+      },
+      {
+        "feature": "volume_spread",
+        "op": ">",
+        "value": 10.4461
+      },
+      {
+        "feature": "rsi_7",
+        "op": "<=",
+        "value": 46.7388
+      }
+    ],
+    "atr_tp_mult": 2.5,
+    "atr_sl_mult": 1.25,
+    "horizon": 30
+  },
+  {
+    "rule_name": "XAUUSD_M15_SHORT_VOL_v3",
+    "symbol": "XAUUSD",
+    "timeframe": "M15",
+    "direction": "SHORT",
+    "win_rate_estimate": 26.68,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 0.4707
+      },
+      {
+        "feature": "volume_spread",
+        "op": "<=",
+        "value": 4.6306
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 0.8715
+      }
+    ],
+    "atr_tp_mult": 2.5,
+    "atr_sl_mult": 1.25,
+    "horizon": 30
+  },
+  {
+    "rule_name": "XAUUSD_M30_LONG_ATRxMACDxSMA_v1",
+    "symbol": "XAUUSD",
+    "timeframe": "M30",
+    "direction": "LONG",
+    "win_rate_estimate": 61.09,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "atr_ratio",
+        "op": ">",
+        "value": 0.0019
+      },
+      {
+        "feature": "macd_line",
+        "op": ">",
+        "value": 11.0822
+      },
+      {
+        "feature": "close_to_sma50",
+        "op": "<=",
+        "value": 1.0162
+      }
+    ],
+    "atr_tp_mult": 2.5,
+    "atr_sl_mult": 1.25,
+    "horizon": 30
+  },
+  {
+    "rule_name": "XAUUSD_M30_LONG_ATRxRSIxMACD_v2",
+    "symbol": "XAUUSD",
+    "timeframe": "M30",
+    "direction": "LONG",
+    "win_rate_estimate": 36.92,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "atr_ratio",
+        "op": "<=",
+        "value": 0.0019
+      },
+      {
+        "feature": "rsi_21",
+        "op": ">",
+        "value": 35.3498
+      },
+      {
+        "feature": "macd_hist",
+        "op": "<=",
+        "value": 1.2426
+      }
+    ],
+    "atr_tp_mult": 2.5,
+    "atr_sl_mult": 1.25,
+    "horizon": 30
+  },
+  {
+    "rule_name": "XAUUSD_M30_LONG_ATRxRSIxBB_v3",
+    "symbol": "XAUUSD",
+    "timeframe": "M30",
+    "direction": "LONG",
+    "win_rate_estimate": 33.45,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "atr_ratio",
+        "op": "<=",
+        "value": 0.0019
+      },
+      {
+        "feature": "rsi_21",
+        "op": "<=",
+        "value": 35.3498
+      },
+      {
+        "feature": "bb_pct",
+        "op": "<=",
+        "value": 0.0653
+      }
+    ],
+    "atr_tp_mult": 2.5,
+    "atr_sl_mult": 1.25,
+    "horizon": 30
+  },
+  {
+    "rule_name": "XAUUSD_M30_SHORT_VOLxATR_v1",
+    "symbol": "XAUUSD",
+    "timeframe": "M30",
+    "direction": "SHORT",
+    "win_rate_estimate": 52.82,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "volume_spread",
+        "op": ">",
+        "value": 4.0126
+      },
+      {
+        "feature": "atr_ratio",
+        "op": ">",
+        "value": 0.0049
+      }
+    ],
+    "atr_tp_mult": 2.5,
+    "atr_sl_mult": 1.25,
+    "horizon": 30
+  },
+  {
+    "rule_name": "XAUUSD_M30_SHORT_VOLxATRxRSI_v2",
+    "symbol": "XAUUSD",
+    "timeframe": "M30",
+    "direction": "SHORT",
+    "win_rate_estimate": 37.8,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "volume_spread",
+        "op": ">",
+        "value": 4.0126
+      },
+      {
+        "feature": "atr_ratio",
+        "op": "<=",
+        "value": 0.0049
+      },
+      {
+        "feature": "rsi_21",
+        "op": "<=",
+        "value": 36.0801
+      }
+    ],
+    "atr_tp_mult": 2.5,
+    "atr_sl_mult": 1.25,
+    "horizon": 30
+  },
+  {
+    "rule_name": "XAUUSD_M30_SHORT_VOLxMACD_v3",
+    "symbol": "XAUUSD",
+    "timeframe": "M30",
+    "direction": "SHORT",
+    "win_rate_estimate": 29.69,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "volume_spread",
+        "op": "<=",
+        "value": 4.0126
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 0.935
+      },
+      {
+        "feature": "macd_line",
+        "op": "<=",
+        "value": 1.236
+      }
+    ],
+    "atr_tp_mult": 2.5,
+    "atr_sl_mult": 1.25,
+    "horizon": 30
+  },
+  {
+    "rule_name": "XAUUSD_M5_LONG_ATRxVOL_v1",
+    "symbol": "XAUUSD",
+    "timeframe": "M5",
+    "direction": "LONG",
+    "win_rate_estimate": 61.59,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "atr_ratio",
+        "op": "<=",
+        "value": 0.0004
+      },
+      {
+        "feature": "volume_ratio",
+        "op": "<=",
+        "value": 0.1686
+      },
+      {
+        "feature": "atr_ratio",
+        "op": ">",
+        "value": 0.0003
+      }
+    ],
+    "atr_tp_mult": 1.5,
+    "atr_sl_mult": 1.0,
+    "horizon": 40
+  },
+  {
+    "rule_name": "XAUUSD_M5_LONG_ATRxSMA_v2",
+    "symbol": "XAUUSD",
+    "timeframe": "M5",
+    "direction": "LONG",
+    "win_rate_estimate": 60.12,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "atr_ratio",
+        "op": ">",
+        "value": 0.0004
+      },
+      {
+        "feature": "close_to_sma200",
+        "op": "<=",
+        "value": 0.9795
+      }
+    ],
+    "atr_tp_mult": 1.5,
+    "atr_sl_mult": 1.0,
+    "horizon": 40
+  },
+  {
+    "rule_name": "XAUUSD_M5_LONG_ATRxVOLxMACD_v3",
+    "symbol": "XAUUSD",
+    "timeframe": "M5",
+    "direction": "LONG",
+    "win_rate_estimate": 52.59,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "atr_ratio",
+        "op": "<=",
+        "value": 0.0004
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 0.1686
+      },
+      {
+        "feature": "macd_signal",
+        "op": "<=",
+        "value": -0.7861
+      }
+    ],
+    "atr_tp_mult": 1.5,
+    "atr_sl_mult": 1.0,
+    "horizon": 40
+  },
+  {
+    "rule_name": "XAUUSD_M5_SHORT_ATRxSMA_v1",
+    "symbol": "XAUUSD",
+    "timeframe": "M5",
+    "direction": "SHORT",
+    "win_rate_estimate": 60.77,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "atr_ratio",
+        "op": ">",
+        "value": 0.0005
+      },
+      {
+        "feature": "close_to_sma200",
+        "op": ">",
+        "value": 0.98
+      },
+      {
+        "feature": "atr_ratio",
+        "op": ">",
+        "value": 0.0027
+      }
+    ],
+    "atr_tp_mult": 1.5,
+    "atr_sl_mult": 1.0,
+    "horizon": 40
+  },
+  {
+    "rule_name": "XAUUSD_M5_SHORT_ATRxVOL_v2",
+    "symbol": "XAUUSD",
+    "timeframe": "M5",
+    "direction": "SHORT",
+    "win_rate_estimate": 54.81,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "atr_ratio",
+        "op": "<=",
+        "value": 0.0005
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 0.5116
+      },
+      {
+        "feature": "volume_spread",
+        "op": "<=",
+        "value": 2.0208
+      }
+    ],
+    "atr_tp_mult": 1.5,
+    "atr_sl_mult": 1.0,
+    "horizon": 40
+  },
+  {
+    "rule_name": "XAUUSD_M5_SHORT_ATRxSMA_v3",
+    "symbol": "XAUUSD",
+    "timeframe": "M5",
+    "direction": "SHORT",
+    "win_rate_estimate": 38.94,
+    "support": 1,
+    "conditions": [
+      {
+        "feature": "atr_ratio",
+        "op": ">",
+        "value": 0.0005
+      },
+      {
+        "feature": "close_to_sma200",
+        "op": ">",
+        "value": 0.98
+      },
+      {
+        "feature": "atr_ratio",
+        "op": "<=",
+        "value": 0.0027
+      }
+    ],
+    "atr_tp_mult": 1.5,
+    "atr_sl_mult": 1.0,
+    "horizon": 40
+  },
+  {
+    "rule_name": "BTCUSD_M15_LONG_MeanRev_v1",
+    "symbol": "BTCUSD",
+    "timeframe": "M15",
+    "direction": "LONG",
+    "win_rate_estimate": 55.0,
+    "support": 500,
+    "conditions": [
+      {
+        "feature": "rsi_7",
+        "op": "<=",
+        "value": 35.0
+      },
+      {
+        "feature": "bb_pct",
+        "op": "<=",
+        "value": 0.22
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 0.8
+      }
+    ],
+    "atr_tp_mult": 2.2,
+    "atr_sl_mult": 1.1,
+    "horizon": 30
+  },
+  {
+    "rule_name": "BTCUSD_M15_SHORT_MeanRev_v1",
+    "symbol": "BTCUSD",
+    "timeframe": "M15",
+    "direction": "SHORT",
+    "win_rate_estimate": 55.0,
+    "support": 500,
+    "conditions": [
+      {
+        "feature": "rsi_7",
+        "op": ">=",
+        "value": 65.0
+      },
+      {
+        "feature": "bb_pct",
+        "op": ">=",
+        "value": 0.78
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 0.8
+      }
+    ],
+    "atr_tp_mult": 2.2,
+    "atr_sl_mult": 1.1,
+    "horizon": 30
+  },
+  {
+    "rule_name": "BTCUSD_M5_LONG_MeanRev_v2",
+    "symbol": "BTCUSD",
+    "timeframe": "M5",
+    "direction": "LONG",
+    "win_rate_estimate": 53.0,
+    "support": 600,
+    "conditions": [
+      {
+        "feature": "rsi_7",
+        "op": "<=",
+        "value": 38.0
+      },
+      {
+        "feature": "bb_pct",
+        "op": "<=",
+        "value": 0.25
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 0.9
+      }
+    ],
+    "atr_tp_mult": 1.8,
+    "atr_sl_mult": 0.9,
+    "horizon": 20
+  },
+  {
+    "rule_name": "BTCUSD_M5_SHORT_MeanRev_v2",
+    "symbol": "BTCUSD",
+    "timeframe": "M5",
+    "direction": "SHORT",
+    "win_rate_estimate": 53.0,
+    "support": 600,
+    "conditions": [
+      {
+        "feature": "rsi_7",
+        "op": ">=",
+        "value": 62.0
+      },
+      {
+        "feature": "bb_pct",
+        "op": ">=",
+        "value": 0.75
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 0.9
+      }
+    ],
+    "atr_tp_mult": 1.8,
+    "atr_sl_mult": 0.9,
+    "horizon": 20
+  },
+  {
+    "rule_name": "BTCUSD_M30_LONG_MeanRev_v3",
+    "symbol": "BTCUSD",
+    "timeframe": "M30",
+    "direction": "LONG",
+    "win_rate_estimate": 54.0,
+    "support": 400,
+    "conditions": [
+      {
+        "feature": "rsi_14",
+        "op": "<=",
+        "value": 40.0
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 0.8
+      }
+    ],
+    "atr_tp_mult": 2.5,
+    "atr_sl_mult": 1.25,
+    "horizon": 30
+  },
+  {
+    "rule_name": "BTCUSD_M30_SHORT_MeanRev_v3",
+    "symbol": "BTCUSD",
+    "timeframe": "M30",
+    "direction": "SHORT",
+    "win_rate_estimate": 54.0,
+    "support": 400,
+    "conditions": [
+      {
+        "feature": "rsi_14",
+        "op": ">=",
+        "value": 60.0
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 0.8
+      }
+    ],
+    "atr_tp_mult": 2.5,
+    "atr_sl_mult": 1.25,
+    "horizon": 30
+  },
+  {
+    "rule_name": "BTCUSD_M15_LONG_MomBreak_v1",
+    "symbol": "BTCUSD",
+    "timeframe": "M15",
+    "direction": "LONG",
+    "win_rate_estimate": 52.0,
+    "support": 600,
+    "conditions": [
+      {
+        "feature": "macd_hist",
+        "op": ">",
+        "value": 0.0
+      },
+      {
+        "feature": "close_to_ema9",
+        "op": ">",
+        "value": 1.0002
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 1.15
+      }
+    ],
+    "atr_tp_mult": 3.0,
+    "atr_sl_mult": 1.5,
+    "horizon": 25
+  },
+  {
+    "rule_name": "BTCUSD_M15_SHORT_MomBreak_v1",
+    "symbol": "BTCUSD",
+    "timeframe": "M15",
+    "direction": "SHORT",
+    "win_rate_estimate": 52.0,
+    "support": 600,
+    "conditions": [
+      {
+        "feature": "macd_hist",
+        "op": "<",
+        "value": 0.0
+      },
+      {
+        "feature": "close_to_ema9",
+        "op": "<",
+        "value": 0.9998
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 1.15
+      }
+    ],
+    "atr_tp_mult": 3.0,
+    "atr_sl_mult": 1.5,
+    "horizon": 25
+  },
+  {
+    "rule_name": "BTCUSD_M5_LONG_MomBreak_v2",
+    "symbol": "BTCUSD",
+    "timeframe": "M5",
+    "direction": "LONG",
+    "win_rate_estimate": 51.0,
+    "support": 800,
+    "conditions": [
+      {
+        "feature": "macd_hist",
+        "op": ">",
+        "value": 0.0
+      },
+      {
+        "feature": "rsi_14",
+        "op": ">",
+        "value": 53.0
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 1.1
+      }
+    ],
+    "atr_tp_mult": 2.0,
+    "atr_sl_mult": 1.0,
+    "horizon": 15
+  },
+  {
+    "rule_name": "BTCUSD_M5_SHORT_MomBreak_v2",
+    "symbol": "BTCUSD",
+    "timeframe": "M5",
+    "direction": "SHORT",
+    "win_rate_estimate": 51.0,
+    "support": 800,
+    "conditions": [
+      {
+        "feature": "macd_hist",
+        "op": "<",
+        "value": 0.0
+      },
+      {
+        "feature": "rsi_14",
+        "op": "<",
+        "value": 47.0
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 1.1
+      }
+    ],
+    "atr_tp_mult": 2.0,
+    "atr_sl_mult": 1.0,
+    "horizon": 15
+  },
+  {
+    "rule_name": "BTCUSD_H1_LONG_BBand_v1",
+    "symbol": "BTCUSD",
+    "timeframe": "H1",
+    "direction": "LONG",
+    "win_rate_estimate": 53.0,
+    "support": 350,
+    "conditions": [
+      {
+        "feature": "bb_pct",
+        "op": ">",
+        "value": 0.65
+      },
+      {
+        "feature": "macd_line",
+        "op": ">",
+        "value": 0.0
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 1.1
+      }
+    ],
+    "atr_tp_mult": 3.5,
+    "atr_sl_mult": 1.5,
+    "horizon": 20
+  },
+  {
+    "rule_name": "BTCUSD_H1_SHORT_BBand_v1",
+    "symbol": "BTCUSD",
+    "timeframe": "H1",
+    "direction": "SHORT",
+    "win_rate_estimate": 53.0,
+    "support": 350,
+    "conditions": [
+      {
+        "feature": "bb_pct",
+        "op": "<",
+        "value": 0.35
+      },
+      {
+        "feature": "macd_line",
+        "op": "<",
+        "value": 0.0
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 1.1
+      }
+    ],
+    "atr_tp_mult": 3.5,
+    "atr_sl_mult": 1.5,
+    "horizon": 20
+  },
+  {
+    "rule_name": "BTCUSD_M15_LONG_EMAxVOL_v1",
+    "symbol": "BTCUSD",
+    "timeframe": "M15",
+    "direction": "LONG",
+    "win_rate_estimate": 51.0,
+    "support": 700,
+    "conditions": [
+      {
+        "feature": "close_to_sma50",
+        "op": ">",
+        "value": 1.0005
+      },
+      {
+        "feature": "close_to_ema9",
+        "op": ">",
+        "value": 1.0002
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 1.1
+      }
+    ],
+    "atr_tp_mult": 2.5,
+    "atr_sl_mult": 1.25,
+    "horizon": 30
+  },
+  {
+    "rule_name": "BTCUSD_M15_SHORT_EMAxVOL_v1",
+    "symbol": "BTCUSD",
+    "timeframe": "M15",
+    "direction": "SHORT",
+    "win_rate_estimate": 51.0,
+    "support": 700,
+    "conditions": [
+      {
+        "feature": "close_to_sma50",
+        "op": "<",
+        "value": 0.9995
+      },
+      {
+        "feature": "close_to_ema9",
+        "op": "<",
+        "value": 0.9998
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 1.1
+      }
+    ],
+    "atr_tp_mult": 2.5,
+    "atr_sl_mult": 1.25,
+    "horizon": 30
+  },
+  {
+    "rule_name": "BTCUSD_M30_LONG_MACD_v1",
+    "symbol": "BTCUSD",
+    "timeframe": "M30",
+    "direction": "LONG",
+    "win_rate_estimate": 50.0,
+    "support": 500,
+    "conditions": [
+      {
+        "feature": "macd_hist",
+        "op": ">",
+        "value": 0.0
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 1.0
+      }
+    ],
+    "atr_tp_mult": 2.0,
+    "atr_sl_mult": 1.0,
+    "horizon": 20
+  },
+  {
+    "rule_name": "BTCUSD_M30_SHORT_MACD_v1",
+    "symbol": "BTCUSD",
+    "timeframe": "M30",
+    "direction": "SHORT",
+    "win_rate_estimate": 50.0,
+    "support": 500,
+    "conditions": [
+      {
+        "feature": "macd_hist",
+        "op": "<",
+        "value": 0.0
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 1.0
+      }
+    ],
+    "atr_tp_mult": 2.0,
+    "atr_sl_mult": 1.0,
+    "horizon": 20
+  },
+  {
+    "rule_name": "BTCUSD_M5_LONG_RSIScalp_v1",
+    "symbol": "BTCUSD",
+    "timeframe": "M5",
+    "direction": "LONG",
+    "win_rate_estimate": 52.0,
+    "support": 900,
+    "conditions": [
+      {
+        "feature": "rsi_7",
+        "op": "<=",
+        "value": 32.0
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 0.9
+      }
+    ],
+    "atr_tp_mult": 1.5,
+    "atr_sl_mult": 0.75,
+    "horizon": 10
+  },
+  {
+    "rule_name": "BTCUSD_M5_SHORT_RSIScalp_v1",
+    "symbol": "BTCUSD",
+    "timeframe": "M5",
+    "direction": "SHORT",
+    "win_rate_estimate": 52.0,
+    "support": 900,
+    "conditions": [
+      {
+        "feature": "rsi_7",
+        "op": ">=",
+        "value": 68.0
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 0.9
+      }
+    ],
+    "atr_tp_mult": 1.5,
+    "atr_sl_mult": 0.75,
+    "horizon": 10
+  },
+  {
+    "rule_name": "XAUUSD_M15_LONG_MeanRev_v1",
+    "symbol": "XAUUSD",
+    "timeframe": "M15",
+    "direction": "LONG",
+    "win_rate_estimate": 55.0,
+    "support": 500,
+    "conditions": [
+      {
+        "feature": "rsi_7",
+        "op": "<=",
+        "value": 35.0
+      },
+      {
+        "feature": "bb_pct",
+        "op": "<=",
+        "value": 0.22
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 0.8
+      }
+    ],
+    "atr_tp_mult": 2.2,
+    "atr_sl_mult": 1.1,
+    "horizon": 30
+  },
+  {
+    "rule_name": "XAUUSD_M15_SHORT_MeanRev_v1",
+    "symbol": "XAUUSD",
+    "timeframe": "M15",
+    "direction": "SHORT",
+    "win_rate_estimate": 55.0,
+    "support": 500,
+    "conditions": [
+      {
+        "feature": "rsi_7",
+        "op": ">=",
+        "value": 65.0
+      },
+      {
+        "feature": "bb_pct",
+        "op": ">=",
+        "value": 0.78
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 0.8
+      }
+    ],
+    "atr_tp_mult": 2.2,
+    "atr_sl_mult": 1.1,
+    "horizon": 30
+  },
+  {
+    "rule_name": "XAUUSD_M5_LONG_MeanRev_v2",
+    "symbol": "XAUUSD",
+    "timeframe": "M5",
+    "direction": "LONG",
+    "win_rate_estimate": 53.0,
+    "support": 600,
+    "conditions": [
+      {
+        "feature": "rsi_7",
+        "op": "<=",
+        "value": 38.0
+      },
+      {
+        "feature": "bb_pct",
+        "op": "<=",
+        "value": 0.25
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 0.9
+      }
+    ],
+    "atr_tp_mult": 1.8,
+    "atr_sl_mult": 0.9,
+    "horizon": 20
+  },
+  {
+    "rule_name": "XAUUSD_M5_SHORT_MeanRev_v2",
+    "symbol": "XAUUSD",
+    "timeframe": "M5",
+    "direction": "SHORT",
+    "win_rate_estimate": 53.0,
+    "support": 600,
+    "conditions": [
+      {
+        "feature": "rsi_7",
+        "op": ">=",
+        "value": 62.0
+      },
+      {
+        "feature": "bb_pct",
+        "op": ">=",
+        "value": 0.75
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 0.9
+      }
+    ],
+    "atr_tp_mult": 1.8,
+    "atr_sl_mult": 0.9,
+    "horizon": 20
+  },
+  {
+    "rule_name": "XAUUSD_M30_LONG_MeanRev_v3",
+    "symbol": "XAUUSD",
+    "timeframe": "M30",
+    "direction": "LONG",
+    "win_rate_estimate": 54.0,
+    "support": 400,
+    "conditions": [
+      {
+        "feature": "rsi_14",
+        "op": "<=",
+        "value": 40.0
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 0.8
+      }
+    ],
+    "atr_tp_mult": 2.5,
+    "atr_sl_mult": 1.25,
+    "horizon": 30
+  },
+  {
+    "rule_name": "XAUUSD_M30_SHORT_MeanRev_v3",
+    "symbol": "XAUUSD",
+    "timeframe": "M30",
+    "direction": "SHORT",
+    "win_rate_estimate": 54.0,
+    "support": 400,
+    "conditions": [
+      {
+        "feature": "rsi_14",
+        "op": ">=",
+        "value": 60.0
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 0.8
+      }
+    ],
+    "atr_tp_mult": 2.5,
+    "atr_sl_mult": 1.25,
+    "horizon": 30
+  },
+  {
+    "rule_name": "XAUUSD_M15_LONG_MomBreak_v1",
+    "symbol": "XAUUSD",
+    "timeframe": "M15",
+    "direction": "LONG",
+    "win_rate_estimate": 52.0,
+    "support": 600,
+    "conditions": [
+      {
+        "feature": "macd_hist",
+        "op": ">",
+        "value": 0.0
+      },
+      {
+        "feature": "close_to_ema9",
+        "op": ">",
+        "value": 1.0002
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 1.15
+      }
+    ],
+    "atr_tp_mult": 3.0,
+    "atr_sl_mult": 1.5,
+    "horizon": 25
+  },
+  {
+    "rule_name": "XAUUSD_M15_SHORT_MomBreak_v1",
+    "symbol": "XAUUSD",
+    "timeframe": "M15",
+    "direction": "SHORT",
+    "win_rate_estimate": 52.0,
+    "support": 600,
+    "conditions": [
+      {
+        "feature": "macd_hist",
+        "op": "<",
+        "value": 0.0
+      },
+      {
+        "feature": "close_to_ema9",
+        "op": "<",
+        "value": 0.9998
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 1.15
+      }
+    ],
+    "atr_tp_mult": 3.0,
+    "atr_sl_mult": 1.5,
+    "horizon": 25
+  },
+  {
+    "rule_name": "XAUUSD_M5_LONG_MomBreak_v2",
+    "symbol": "XAUUSD",
+    "timeframe": "M5",
+    "direction": "LONG",
+    "win_rate_estimate": 51.0,
+    "support": 800,
+    "conditions": [
+      {
+        "feature": "macd_hist",
+        "op": ">",
+        "value": 0.0
+      },
+      {
+        "feature": "rsi_14",
+        "op": ">",
+        "value": 53.0
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 1.1
+      }
+    ],
+    "atr_tp_mult": 2.0,
+    "atr_sl_mult": 1.0,
+    "horizon": 15
+  },
+  {
+    "rule_name": "XAUUSD_M5_SHORT_MomBreak_v2",
+    "symbol": "XAUUSD",
+    "timeframe": "M5",
+    "direction": "SHORT",
+    "win_rate_estimate": 51.0,
+    "support": 800,
+    "conditions": [
+      {
+        "feature": "macd_hist",
+        "op": "<",
+        "value": 0.0
+      },
+      {
+        "feature": "rsi_14",
+        "op": "<",
+        "value": 47.0
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 1.1
+      }
+    ],
+    "atr_tp_mult": 2.0,
+    "atr_sl_mult": 1.0,
+    "horizon": 15
+  },
+  {
+    "rule_name": "XAUUSD_H1_LONG_BBand_v1",
+    "symbol": "XAUUSD",
+    "timeframe": "H1",
+    "direction": "LONG",
+    "win_rate_estimate": 53.0,
+    "support": 350,
+    "conditions": [
+      {
+        "feature": "bb_pct",
+        "op": ">",
+        "value": 0.65
+      },
+      {
+        "feature": "macd_line",
+        "op": ">",
+        "value": 0.0
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 1.1
+      }
+    ],
+    "atr_tp_mult": 3.5,
+    "atr_sl_mult": 1.5,
+    "horizon": 20
+  },
+  {
+    "rule_name": "XAUUSD_H1_SHORT_BBand_v1",
+    "symbol": "XAUUSD",
+    "timeframe": "H1",
+    "direction": "SHORT",
+    "win_rate_estimate": 53.0,
+    "support": 350,
+    "conditions": [
+      {
+        "feature": "bb_pct",
+        "op": "<",
+        "value": 0.35
+      },
+      {
+        "feature": "macd_line",
+        "op": "<",
+        "value": 0.0
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 1.1
+      }
+    ],
+    "atr_tp_mult": 3.5,
+    "atr_sl_mult": 1.5,
+    "horizon": 20
+  },
+  {
+    "rule_name": "XAUUSD_M15_LONG_EMAxVOL_v1",
+    "symbol": "XAUUSD",
+    "timeframe": "M15",
+    "direction": "LONG",
+    "win_rate_estimate": 51.0,
+    "support": 700,
+    "conditions": [
+      {
+        "feature": "close_to_sma50",
+        "op": ">",
+        "value": 1.0005
+      },
+      {
+        "feature": "close_to_ema9",
+        "op": ">",
+        "value": 1.0002
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 1.1
+      }
+    ],
+    "atr_tp_mult": 2.5,
+    "atr_sl_mult": 1.25,
+    "horizon": 30
+  },
+  {
+    "rule_name": "XAUUSD_M15_SHORT_EMAxVOL_v1",
+    "symbol": "XAUUSD",
+    "timeframe": "M15",
+    "direction": "SHORT",
+    "win_rate_estimate": 51.0,
+    "support": 700,
+    "conditions": [
+      {
+        "feature": "close_to_sma50",
+        "op": "<",
+        "value": 0.9995
+      },
+      {
+        "feature": "close_to_ema9",
+        "op": "<",
+        "value": 0.9998
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 1.1
+      }
+    ],
+    "atr_tp_mult": 2.5,
+    "atr_sl_mult": 1.25,
+    "horizon": 30
+  },
+  {
+    "rule_name": "XAUUSD_M30_LONG_MACD_v1",
+    "symbol": "XAUUSD",
+    "timeframe": "M30",
+    "direction": "LONG",
+    "win_rate_estimate": 50.0,
+    "support": 500,
+    "conditions": [
+      {
+        "feature": "macd_hist",
+        "op": ">",
+        "value": 0.0
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 1.0
+      }
+    ],
+    "atr_tp_mult": 2.0,
+    "atr_sl_mult": 1.0,
+    "horizon": 20
+  },
+  {
+    "rule_name": "XAUUSD_M30_SHORT_MACD_v1",
+    "symbol": "XAUUSD",
+    "timeframe": "M30",
+    "direction": "SHORT",
+    "win_rate_estimate": 50.0,
+    "support": 500,
+    "conditions": [
+      {
+        "feature": "macd_hist",
+        "op": "<",
+        "value": 0.0
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 1.0
+      }
+    ],
+    "atr_tp_mult": 2.0,
+    "atr_sl_mult": 1.0,
+    "horizon": 20
+  },
+  {
+    "rule_name": "XAUUSD_M5_LONG_RSIScalp_v1",
+    "symbol": "XAUUSD",
+    "timeframe": "M5",
+    "direction": "LONG",
+    "win_rate_estimate": 52.0,
+    "support": 900,
+    "conditions": [
+      {
+        "feature": "rsi_7",
+        "op": "<=",
+        "value": 32.0
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 0.9
+      }
+    ],
+    "atr_tp_mult": 1.5,
+    "atr_sl_mult": 0.75,
+    "horizon": 10
+  },
+  {
+    "rule_name": "XAUUSD_M5_SHORT_RSIScalp_v1",
+    "symbol": "XAUUSD",
+    "timeframe": "M5",
+    "direction": "SHORT",
+    "win_rate_estimate": 52.0,
+    "support": 900,
+    "conditions": [
+      {
+        "feature": "rsi_7",
+        "op": ">=",
+        "value": 68.0
+      },
+      {
+        "feature": "volume_ratio",
+        "op": ">",
+        "value": 0.9
+      }
+    ],
+    "atr_tp_mult": 1.5,
+    "atr_sl_mult": 0.75,
+    "horizon": 10
+  }
+]

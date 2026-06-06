@@ -1,0 +1,1 @@
+﻿['label', 'trades', 'win_rate', 'profit_factor', 'total_return', 'sharpe', 'max_dd', 'expectancy', 'profit_$_10k', 'avg_win', 'avg_loss', 'params', 'strategy_type']

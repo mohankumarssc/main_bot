@@ -1,0 +1,73 @@
+# ─── SENSITIVE — NEVER COMMIT ───────────────
+.env
+*.env
+.env.*
+config/api_keys.env
+secrets.json
+
+# ─── PYTHON BACKUPS (from path_manager) ─────
+*.py.bak
+*.bak
+
+# ─── COMPILED PYTHON ────────────────────────
+__pycache__/
+*.py[cod]
+*.pyc
+
+# ─── DATABASES (personal trade data) ────────
+data/databases/*.db
+*.db
+*.sqlite
+
+# ─── HISTORICAL PRICE DATA (too large) ──────
+data/historical/*.csv
+historical_data/
+*.csv
+
+# ─── ML MODELS (too large) ──────────────────
+models/*.pkl
+models/*.joblib
+
+# ─── LOGS (auto-generated) ──────────────────
+logs/
+*.log
+
+# ─── LIVE DATA (auto-generated each run) ────
+data/live/
+
+# ─── REPORTS (auto-generated) ───────────────
+reports/daily/
+reports/backtest/*.png
+reports/backtest/*.svg
+reports/backtest/*.html
+
+# ─── ACCOUNT DATA (personal/sensitive) ──────
+account/
+
+# ─── VIRTUAL ENVIRONMENTS ───────────────────
+venv/
+env/
+.venv/
+
+# ─── IDE FILES ───────────────────────────────
+.vscode/
+.idea/
+*.suo
+Thumbs.db
+.DS_Store
+
+# ─── TEMP & SCRATCH ─────────────────────────
+scratch/
+tmp/
+*.tmp
+
+# ─── WHAT IS COMMITTED ───────────────────────
+# ✅ core/*.py           — Bot engine
+# ✅ agents/*.py         — AI agents
+# ✅ strategies/*.py     — Strategy definitions
+# ✅ scripts/*.py        — Utility scripts
+# ✅ config/paths.py     — Path config
+# ✅ config/*.json       — Trading params (no secrets)
+# ✅ requirements.txt    — Dependencies
+# ✅ README.md           — Documentation
+# ✅ .gitignore          — This file

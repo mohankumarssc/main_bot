@@ -1,0 +1,71 @@
+==============================================================
+  🚀  MTF_Trend Backtesting Engine  v2.0
+  Run  : 2026-03-28  04:33:24
+==============================================================
+
+[Pattern Law]
+  slow_ema = 100
+  sl_atr_mult = 1.5
+  tp_atr_mult = 5.0
+  use_trailing = False
+
+[Data Sources]
+  XAUUSD_M15: xauusd-m15-ask-2023-08-20-2025-08-20.csv
+  XAUUSD_H1: xauusd-h1-ask-2023-08-20-2025-08-20.csv
+  BTCUSD_M15: btcusd-m15-ask-2023-08-20-2025-08-20.csv
+  BTCUSD_H1: btcusd-h1-ask-2023-08-20-2025-08-20.csv
+
+▶  Building data for XAUUSD_M15_MTF_Trend_#0003 ...
+   ✅ FULL   860 trades | Ret=207.8%  |  WR=26.5%  |  DD=-26.23%  |  Profit=$20,780
+   ↳ IS    618 trades | Ret=74.65%
+   ↳ OOS   242 trades | Ret=76.23%
+
+▶  Building data for BTCUSD_M15_HighRoller_#0004 ...
+   ✅ FULL  1125 trades | Ret=70.28%  |  WR=26.8%  |  DD=-6.56%  |  Profit=$7,028
+   ↳ IS    775 trades | Ret=49.93%
+   ↳ OOS   350 trades | Ret=13.58%
+
+  📋  Trade log  →  C:\Users\sanaskri\Desktop\main_bot\backtest_outputs\2026-03-28/run_04-33-24\plots\trade_log.csv  (1985 trades)
+
+  🎨  Generating charts ...
+     01_global_equity_curves.png      →  C:\Users\sanaskri\Desktop\main_bot\backtest_outputs\2026-03-28/run_04-33-24\plots\01_global_equity_curves.png
+     02_global_walk_forward.png       →  C:\Users\sanaskri\Desktop\main_bot\backtest_outputs\2026-03-28/run_04-33-24\plots\02_global_walk_forward.png
+     03_executive_dashboard.png       →  C:\Users\sanaskri\Desktop\main_bot\backtest_outputs\2026-03-28/run_04-33-24\plots\03_executive_dashboard.png
+
+  🧬  Generating specific profile deeper dives ...
+     ↳ XAUUSD_M15_MTF_Trend_#0003 deep dive charts (04 to 07) saved.
+     ↳ BTCUSD_M15_HighRoller_#0004 deep dive charts (04 to 07) saved.
+
+==============================================================
+[Pattern Law Enforced - Hardcoded Safety Limits]
+  slow_ema = 100
+  sl_atr_mult = 1.5
+  tp_atr_mult = 5.0
+  use_trailing = False
+
+[Strategy Script Logic & Rules]
+  Main Engine: MTF_Trend
+  Core Ruleset:
+    1. Entry triggers when M15 fast_ema > slow_ema AND H1 close > h1_trend_ema (Forward-Filled).
+    2. RSI filter: Must be < rsi_entry_max.
+    3. Hard session limits (LONDON, NY).
+    4. Exits: Static SL and TP multipliers against ATR. Trailing disabled via Pattern Law.
+    5. Risk Sizing: fixed risk_pct. Optional absolute hard 'equity max drawdown' per trade ceiling.
+
+[Strategy Index Profiles Tested]
+  #0003  XAUUSD_M15_MTF_Trend
+         Logic: fast=8, slow=100, h1=50, ATR/RSI=14
+         Risk: 1.0% flat per trade, SL=1.5xATR, TP=5.0xATR, RSI<70
+  #0004  BTCUSD_M15_HighRoller
+         Logic: fast=10, slow=100, h1=50, ATR/RSI=14
+         Risk: 0.3% per trade base. Max tail-risk cut = 2.0% absolute equity. SL=1.5xATR, TP=5.0xATR, RSI<70
+
+[Advanced Data Overlays Generated]
+  - Risk Distribution (max_drawdown vs time)
+  - Regime Stability (90-day rolling Sharpe drift)
+  - Month/Year Return Heatmaps & Return Distributions
+  - Risk of Ruin (Consecutive loss analysis & 10 absolute Worst Trades)
+
+[Removed Strategies]
+  Adaptive_Regime, Trend_DXY, Smart_Bot, SCALPER, SURESHOT variants
+  → Eliminated: Too few trades, cherry-picked samples, unstable outside MTF_Trend.

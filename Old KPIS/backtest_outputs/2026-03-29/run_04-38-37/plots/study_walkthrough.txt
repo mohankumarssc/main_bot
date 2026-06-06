@@ -1,0 +1,51 @@
+==============================================================
+  🚀  Anti-Gravity Master Script  v6.0
+  Run  : 2026-03-29  04:38:37
+==============================================================
+
+[Pattern Law]
+  slow_ema = 100
+  sl_atr_mult = 1.5
+  tp_atr_mult = 5.0
+  use_trailing = False
+
+[Data Sources]
+  BTCUSD_M15: btcusd-m15-ask-2023-08-20-2025-08-20.csv
+  BTCUSD_H4: btcusd-h4-ask-2023-08-20-2025-08-20.csv
+  DXY_M15: dollaridxusd-m15-bid-2023-08-20-2025-08-20.csv
+
+▶  Building data for BTCUSD_Master_AG_#0014 ...
+   ✅ FULL  1934 trades | Ret=1730.63% | WR=36.8% | DD=-76.25% | Profit=$173,063
+   ↳ IS   1391 trades | Ret=2760.07%
+   ↳ OOS   543 trades | Ret=-35.99%
+
+  📋  Trade log  →  C:\Users\sanaskri\Desktop\main_bot\backtest_outputs\2026-03-29/run_04-38-37\plots\trade_log.csv  (1934 trades)
+
+  🎨  Generating charts ...
+     01_global_equity_curves.png      →  C:\Users\sanaskri\Desktop\main_bot\backtest_outputs\2026-03-29/run_04-38-37\plots\01_global_equity_curves.png
+     02_global_walk_forward.png       →  C:\Users\sanaskri\Desktop\main_bot\backtest_outputs\2026-03-29/run_04-38-37\plots\02_global_walk_forward.png
+     03_executive_dashboard.png       →  C:\Users\sanaskri\Desktop\main_bot\backtest_outputs\2026-03-29/run_04-38-37\plots\03_executive_dashboard.png
+
+  🧬  Generating specific profile deeper dives ...
+     ↳ BTCUSD_Master_AG_#0014 deep dive charts (04 to 07) saved.
+
+==============================================================
+[Pattern Law Enforced - Hardcoded Safety Limits]
+  slow_ema = 100
+  sl_atr_mult = 1.5
+  tp_atr_mult = 5.0
+  use_trailing = False
+
+[Strategy Script Logic & Rules]
+  Main Engine: Anti-Gravity Master
+  Core Ruleset:
+    1. Strategy 1 (VBO): Explosive BB+KC squeeze breakouts w/ Volume filters (Squeeze Vol MA 10 * 1.2).
+    2. Strategy 2 (MTF): FVG Impulses strictly bound by H4 EMA200, M15 EMA200, and DXY Trend.
+    3. Strategy 3 (Kelly): RSI(2) deep mean reversions constrained to NY/London Overlap (12:00-16:00).
+    4. Sizing Math: VBO/MTF use strictly 2.0% dynamic. Kelly Reversion uses static 5.0% (Half-Kelly).
+    5. 1.5R BE Logic maps passively to limit absolute drawdowns.
+
+[Strategy Index Profiles Tested]
+  #0014 BTCUSD_Master_AG
+        Logic: Global Timegating (No 21:00-00:00). Conflict Neutralization Active.
+        Risk: True compounding. Simultaneous Execution Engine.

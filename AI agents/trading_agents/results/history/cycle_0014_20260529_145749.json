@@ -1,0 +1,17 @@
+{
+  "cycle": 14,
+  "timestamp": "2026-05-29T14:57:15.511409",
+  "agents": {
+    "data_feeder": "OK",
+    "strategy_miner": "SKIPPED (trained 2026-05-29)",
+    "risk_signal": "SKIPPED (cached)",
+    "risk_signal_evaluation": "OK (32 passed)",
+    "coder": "OK",
+    "healer": "OK",
+    "visualizer": "OK",
+    "gemini_router": "SKIPPED — 22h 47m"
+  },
+  "winners": {},
+  "status": "COMPLETE",
+  "elapsed_seconds": 33.6
+}

@@ -1,0 +1,66 @@
+==============================================================
+  🚀  3-Step Price Action Engine (Partial TP)  v5.0
+  Run  : 2026-03-29  04:21:54
+==============================================================
+
+[Pattern Law]
+  slow_ema = 100
+  sl_atr_mult = 1.5
+  tp_atr_mult = 5.0
+  use_trailing = False
+
+[Data Sources]
+  XAUUSD_H1: xauusd-h1-ask-2023-08-20-2025-08-20.csv
+  BTCUSD_M15: btcusd-m15-ask-2023-08-20-2025-08-20.csv
+
+▶  Building data for XAUUSD_H1_PriceAction_#0012 ...
+   ✅ FULL   264 trades | Ret=-59.61% | WR=30.7% | DD=-67.57% | Profit=$-5,961
+   ↳ IS    180 trades | Ret=-55.53%
+   ↳ OOS    84 trades | Ret=-9.17%
+
+▶  Building data for BTCUSD_M15_PriceAction_#0013 ...
+   ✅ FULL  2016 trades | Ret=-10.34% | WR=35.2% | DD=-67.16% | Profit=$-1,034
+   ↳ IS   1435 trades | Ret=-16.03%
+   ↳ OOS   581 trades | Ret=6.78%
+
+  📋  Trade log  →  C:\Users\sanaskri\Desktop\main_bot\backtest_outputs\2026-03-29/run_04-21-54\plots\trade_log.csv  (2280 trades)
+
+  🎨  Generating charts ...
+     01_global_equity_curves.png      →  C:\Users\sanaskri\Desktop\main_bot\backtest_outputs\2026-03-29/run_04-21-54\plots\01_global_equity_curves.png
+     02_global_walk_forward.png       →  C:\Users\sanaskri\Desktop\main_bot\backtest_outputs\2026-03-29/run_04-21-54\plots\02_global_walk_forward.png
+     03_executive_dashboard.png       →  C:\Users\sanaskri\Desktop\main_bot\backtest_outputs\2026-03-29/run_04-21-54\plots\03_executive_dashboard.png
+
+  🧬  Generating specific profile deeper dives ...
+     ↳ XAUUSD_H1_PriceAction_#0012 deep dive charts (04 to 07) saved.
+     ↳ BTCUSD_M15_PriceAction_#0013 deep dive charts (04 to 07) saved.
+
+==============================================================
+[Pattern Law Enforced - Hardcoded Safety Limits]
+  slow_ema = 100
+  sl_atr_mult = 1.5
+  tp_atr_mult = 5.0
+  use_trailing = False
+
+[Strategy Script Logic & Rules]
+  Main Engine: 3-Step Price Action Formula
+  Core Ruleset:
+    1. Displacement Check: Valid break identified by Close past High/Low bounds (Rolling 20-bar struct).
+    2. Directional Bias: Locked Long if recent structural high broken by body. Locked Short if low broken by body.
+    3. Impulse Origin Mapping: Identifies base consolidation candle followed by FVG gap and a Volume MA(20) spurt.
+    4. Execution: Limit orders placed directly at the Impulse Base. Cancelled universally if > 50 bars timeout.
+    5. 2.5:1 Math Guard: Partial TP layer. 50% Pos_size sliced out at strict 2.0R. Stops moved to BE.
+    6. Deep Exits: Trailing remaining 50% lot to mechanically fixed 3.0R ultimate target.
+
+[Strategy Index Profiles Tested]
+  #0012 XAUUSD_H1_PriceAction
+        Logic: Struct=20, VolMA=20, Limit Timeout=50
+        Risk: True compounding 2.0% equity. Dual Exits (TP1=2.0R, TP2=3.0R)
+  #0013 BTCUSD_M15_PriceAction
+        Logic: Struct=20, VolMA=20, Limit Timeout=50
+        Risk: True compounding 2.0% equity. Dual Exits (TP1=2.0R, TP2=3.0R)
+
+[Advanced Data Overlays Generated]
+  - Risk Distribution (max_drawdown vs time)
+  - Regime Stability (90-day rolling Sharpe drift)
+  - Month/Year Return Heatmaps & Return Distributions
+  - Risk of Ruin (Consecutive loss analysis & 10 absolute Worst Trades)

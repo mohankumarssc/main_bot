@@ -1,0 +1,17 @@
+BTCUSD: 10688 strategies tested
+TOP 5 BTCUSD:
+         label strategy_type  trades  win_rate  total_return  max_dd  sharpe  profit_factor
+MTF_Trend_2303     MTF_Trend     496      32.7        131.24  -21.71    1.31           1.29
+ MTF_Trend_767     MTF_Trend     497      32.4        128.09  -20.26    1.30           1.29
+MTF_Trend_2559     MTF_Trend     413      33.9        125.18  -19.05    1.37           1.34
+ MTF_Trend_639     MTF_Trend     490      32.4        119.03  -20.34    1.25           1.28
+MTF_Trend_1023     MTF_Trend     417      33.6        118.49  -20.37    1.32           1.33
+
+XAUUSD: 10688 strategies tested
+TOP 5 XAUUSD:
+         label strategy_type  trades  win_rate  total_return  max_dd  sharpe  profit_factor
+ MTF_Trend_639     MTF_Trend     341      36.4         55.99   -7.30    1.80           1.50
+MTF_Trend_3679     MTF_Trend     320      36.9         55.58   -6.19    1.88           1.54
+MTF_Trend_3199     MTF_Trend     329      36.5         54.87   -6.90    1.82           1.52
+ MTF_Trend_735     MTF_Trend     330      36.4         54.64   -6.80    1.81           1.51
+ MTF_Trend_607     MTF_Trend     324      36.4         54.58   -6.80    1.82           1.51

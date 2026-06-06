@@ -1,0 +1,494 @@
+{
+  "rule_name": "XAUUSD_H1_TREND_LOW_VOL_SWING_TRADING_LONG_HIGH_RISK_ATRxRSI_v2",
+  "symbol": "XAUUSD",
+  "timeframe": "H1",
+  "direction": "LONG",
+  "conditions": [
+    {
+      "feature": "atr_ratio",
+      "op": "<=",
+      "value": 0.0027
+    },
+    {
+      "feature": "rsi_21",
+      "op": "<=",
+      "value": 67.0354
+    },
+    {
+      "feature": "rsi_7",
+      "op": ">",
+      "value": 70.8855
+    }
+  ],
+  "atr_tp_mult": 4.0,
+  "atr_sl_mult": 2.0,
+  "horizon": 26,
+  "regime": "TREND_LOW_VOL",
+  "style": "SWING_TRADING",
+  "risk_level": "HIGH_RISK",
+  "metrics": {
+    "rule_name": "XAUUSD_H1_TREND_LOW_VOL_SWING_TRADING_LONG_HIGH_RISK_ATRxRSI_v2",
+    "symbol": "XAUUSD",
+    "timeframe": "H1",
+    "direction": "LONG",
+    "regime": "TREND_LOW_VOL",
+    "style": "SWING_TRADING",
+    "risk_level": "HIGH_RISK",
+    "trades": 55,
+    "win_rate": 69.09,
+    "sharpe_ratio": 11.018,
+    "profit_factor": 4.06,
+    "total_return_pct": 1030.5,
+    "profit_10k": 10304.97,
+    "max_drawdown_pct": -9.75,
+    "atr_effectiveness_pct": 87.27,
+    "atr_tp_hits": 31,
+    "atr_sl_hits": 17,
+    "horizon_hits": 7
+  },
+  "equity_curve": [
+    1000.0,
+    1100.0,
+    1045.0,
+    1149.5,
+    1177.41,
+    1234.41,
+    1357.85,
+    1493.64,
+    1418.95,
+    1560.85,
+    1482.81,
+    1631.09,
+    1794.2,
+    1704.49,
+    1874.94,
+    2062.43,
+    2268.67,
+    2420.25,
+    2299.23,
+    2529.16,
+    2782.07,
+    2642.97,
+    2907.27,
+    2761.9,
+    2623.81,
+    2782.91,
+    3061.2,
+    3367.32,
+    3704.06,
+    3518.85,
+    3542.67,
+    3896.94,
+    4286.63,
+    4072.3,
+    3868.68,
+    4255.55,
+    4681.11,
+    5149.22,
+    5664.14,
+    5380.93,
+    5919.03,
+    5623.07,
+    5341.92,
+    5876.11,
+    6308.7,
+    6939.57,
+    7633.53,
+    8396.88,
+    7977.03,
+    8555.62,
+    9411.18,
+    10352.3,
+    9834.68,
+    10818.15,
+    10277.24,
+    11304.97
+  ],
+  "trades_list": [
+    {
+      "pnl_pct": 6.0,
+      "exit": "TP",
+      "bars": 22,
+      "time": "2023-08-23 20:00:00",
+      "equity": 1100.0
+    },
+    {
+      "pnl_pct": -3.0,
+      "exit": "SL",
+      "bars": 9,
+      "time": "2023-08-29 11:00:00",
+      "equity": 1045.0
+    },
+    {
+      "pnl_pct": 6.0,
+      "exit": "TP",
+      "bars": 10,
+      "time": "2023-08-31 01:00:00",
+      "equity": 1149.5
+    },
+    {
+      "pnl_pct": 1.4569627494939865,
+      "exit": "HORIZON",
+      "bars": 26,
+      "time": "2023-09-19 05:00:00",
+      "equity": 1177.41
+    },
+    {
+      "pnl_pct": 2.9045330766484914,
+      "exit": "HORIZON",
+      "bars": 26,
+      "time": "2023-10-30 09:00:00",
+      "equity": 1234.41
+    },
+    {
+      "pnl_pct": 6.0,
+      "exit": "TP",
+      "bars": 18,
+      "time": "2023-12-05 11:00:00",
+      "equity": 1357.85
+    },
+    {
+      "pnl_pct": 6.0,
+      "exit": "TP",
+      "bars": 10,
+      "time": "2023-12-28 00:00:00",
+      "equity": 1493.64
+    },
+    {
+      "pnl_pct": -3.0,
+      "exit": "SL",
+      "bars": 6,
+      "time": "2024-01-25 02:00:00",
+      "equity": 1418.95
+    },
+    {
+      "pnl_pct": 6.0,
+      "exit": "TP",
+      "bars": 16,
+      "time": "2024-02-02 04:00:00",
+      "equity": 1560.85
+    },
+    {
+      "pnl_pct": -3.0,
+      "exit": "SL",
+      "bars": 4,
+      "time": "2024-02-27 15:00:00",
+      "equity": 1482.81
+    },
+    {
+      "pnl_pct": 6.0,
+      "exit": "TP",
+      "bars": 5,
+      "time": "2024-03-27 23:00:00",
+      "equity": 1631.09
+    },
+    {
+      "pnl_pct": 6.0,
+      "exit": "TP",
+      "bars": 4,
+      "time": "2024-04-08 19:00:00",
+      "equity": 1794.2
+    },
+    {
+      "pnl_pct": -3.0,
+      "exit": "SL",
+      "bars": 4,
+      "time": "2024-04-26 13:00:00",
+      "equity": 1704.49
+    },
+    {
+      "pnl_pct": 6.0,
+      "exit": "TP",
+      "bars": 2,
+      "time": "2024-05-06 09:00:00",
+      "equity": 1874.94
+    },
+    {
+      "pnl_pct": 6.0,
+      "exit": "TP",
+      "bars": 9,
+      "time": "2024-05-16 10:00:00",
+      "equity": 2062.43
+    },
+    {
+      "pnl_pct": 6.0,
+      "exit": "TP",
+      "bars": 17,
+      "time": "2024-06-06 22:00:00",
+      "equity": 2268.67
+    },
+    {
+      "pnl_pct": 4.008695422323239,
+      "exit": "HORIZON",
+      "bars": 26,
+      "time": "2024-06-19 11:00:00",
+      "equity": 2420.25
+    },
+    {
+      "pnl_pct": -3.0,
+      "exit": "SL",
+      "bars": 9,
+      "time": "2024-06-26 01:00:00",
+      "equity": 2299.23
+    },
+    {
+      "pnl_pct": 6.0,
+      "exit": "TP",
+      "bars": 2,
+      "time": "2024-07-03 07:00:00",
+      "equity": 2529.16
+    },
+    {
+      "pnl_pct": 6.0,
+      "exit": "TP",
+      "bars": 25,
+      "time": "2024-07-10 12:00:00",
+      "equity": 2782.07
+    },
+    {
+      "pnl_pct": -3.0,
+      "exit": "SL",
+      "bars": 2,
+      "time": "2024-07-10 19:00:00",
+      "equity": 2642.97
+    },
+    {
+      "pnl_pct": 6.0,
+      "exit": "TP",
+      "bars": 8,
+      "time": "2024-07-16 08:00:00",
+      "equity": 2907.27
+    },
+    {
+      "pnl_pct": -3.0,
+      "exit": "SL",
+      "bars": 2,
+      "time": "2024-07-19 09:00:00",
+      "equity": 2761.9
+    },
+    {
+      "pnl_pct": -3.0,
+      "exit": "SL",
+      "bars": 9,
+      "time": "2024-08-06 06:00:00",
+      "equity": 2623.81
+    },
+    {
+      "pnl_pct": 3.638332853256334,
+      "exit": "HORIZON",
+      "bars": 26,
+      "time": "2024-08-12 09:00:00",
+      "equity": 2782.91
+    },
+    {
+      "pnl_pct": 6.0,
+      "exit": "TP",
+      "bars": 4,
+      "time": "2024-08-12 19:00:00",
+      "equity": 3061.2
+    },
+    {
+      "pnl_pct": 6.0,
+      "exit": "TP",
+      "bars": 1,
+      "time": "2024-08-19 08:00:00",
+      "equity": 3367.32
+    },
+    {
+      "pnl_pct": 6.0,
+      "exit": "TP",
+      "bars": 8,
+      "time": "2024-08-26 07:00:00",
+      "equity": 3704.06
+    },
+    {
+      "pnl_pct": -3.0,
+      "exit": "SL",
+      "bars": 7,
+      "time": "2024-09-02 00:00:00",
+      "equity": 3518.85
+    },
+    {
+      "pnl_pct": 0.4060811845900445,
+      "exit": "HORIZON",
+      "bars": 26,
+      "time": "2024-09-10 22:00:00",
+      "equity": 3542.67
+    },
+    {
+      "pnl_pct": 6.0,
+      "exit": "TP",
+      "bars": 13,
+      "time": "2024-09-13 11:00:00",
+      "equity": 3896.94
+    },
+    {
+      "pnl_pct": 6.0,
+      "exit": "TP",
+      "bars": 8,
+      "time": "2024-09-20 12:00:00",
+      "equity": 4286.63
+    },
+    {
+      "pnl_pct": -3.0,
+      "exit": "SL",
+      "bars": 16,
+      "time": "2024-10-09 00:00:00",
+      "equity": 4072.3
+    },
+    {
+      "pnl_pct": -3.0,
+      "exit": "SL",
+      "bars": 5,
+      "time": "2024-10-14 11:00:00",
+      "equity": 3868.68
+    },
+    {
+      "pnl_pct": 6.0,
+      "exit": "TP",
+      "bars": 23,
+      "time": "2024-10-17 22:00:00",
+      "equity": 4255.55
+    },
+    {
+      "pnl_pct": 6.0,
+      "exit": "TP",
+      "bars": 12,
+      "time": "2024-10-29 22:00:00",
+      "equity": 4681.11
+    },
+    {
+      "pnl_pct": 6.0,
+      "exit": "TP",
+      "bars": 15,
+      "time": "2024-11-19 12:00:00",
+      "equity": 5149.22
+    },
+    {
+      "pnl_pct": 6.0,
+      "exit": "TP",
+      "bars": 6,
+      "time": "2024-11-21 10:00:00",
+      "equity": 5664.14
+    },
+    {
+      "pnl_pct": -3.0,
+      "exit": "SL",
+      "bars": 10,
+      "time": "2024-11-29 19:00:00",
+      "equity": 5380.93
+    },
+    {
+      "pnl_pct": 6.0,
+      "exit": "TP",
+      "bars": 19,
+      "time": "2024-12-10 23:00:00",
+      "equity": 5919.03
+    },
+    {
+      "pnl_pct": -3.0,
+      "exit": "SL",
+      "bars": 4,
+      "time": "2024-12-16 15:00:00",
+      "equity": 5623.07
+    },
+    {
+      "pnl_pct": -3.0,
+      "exit": "SL",
+      "bars": 23,
+      "time": "2024-12-31 04:00:00",
+      "equity": 5341.92
+    },
+    {
+      "pnl_pct": 6.0,
+      "exit": "TP",
+      "bars": 10,
+      "time": "2025-01-03 04:00:00",
+      "equity": 5876.11
+    },
+    {
+      "pnl_pct": 4.417067204512916,
+      "exit": "HORIZON",
+      "bars": 26,
+      "time": "2025-01-10 05:00:00",
+      "equity": 6308.7
+    },
+    {
+      "pnl_pct": 6.0,
+      "exit": "TP",
+      "bars": 11,
+      "time": "2025-01-15 21:00:00",
+      "equity": 6939.57
+    },
+    {
+      "pnl_pct": 6.0,
+      "exit": "TP",
+      "bars": 15,
+      "time": "2025-01-21 23:00:00",
+      "equity": 7633.53
+    },
+    {
+      "pnl_pct": 6.0,
+      "exit": "TP",
+      "bars": 14,
+      "time": "2025-02-05 10:00:00",
+      "equity": 8396.88
+    },
+    {
+      "pnl_pct": -3.0,
+      "exit": "SL",
+      "bars": 14,
+      "time": "2025-02-14 13:00:00",
+      "equity": 7977.03
+    },
+    {
+      "pnl_pct": 4.351849472180237,
+      "exit": "HORIZON",
+      "bars": 26,
+      "time": "2025-02-25 00:00:00",
+      "equity": 8555.62
+    },
+    {
+      "pnl_pct": 6.0,
+      "exit": "TP",
+      "bars": 21,
+      "time": "2025-03-13 02:00:00",
+      "equity": 9411.18
+    },
+    {
+      "pnl_pct": 6.0,
+      "exit": "TP",
+      "bars": 6,
+      "time": "2025-03-31 23:00:00",
+      "equity": 10352.3
+    },
+    {
+      "pnl_pct": -3.0,
+      "exit": "SL",
+      "bars": 3,
+      "time": "2025-07-07 06:00:00",
+      "equity": 9834.68
+    },
+    {
+      "pnl_pct": 6.0,
+      "exit": "TP",
+      "bars": 2,
+      "time": "2025-07-14 10:00:00",
+      "equity": 10818.15
+    },
+    {
+      "pnl_pct": -3.0,
+      "exit": "SL",
+      "bars": 9,
+      "time": "2025-07-20 22:00:00",
+      "equity": 10277.24
+    },
+    {
+      "pnl_pct": 6.0,
+      "exit": "TP",
+      "bars": 8,
+      "time": "2025-07-21 19:00:00",
+      "equity": 11304.97
+    }
+  ]
+}

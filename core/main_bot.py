@@ -34,6 +34,10 @@ while True:
     curr_path = parent_path
 if project_root not in sys.path:
     sys.path.insert(0, project_root)
+# Add 'AI agents' folder to path so dynamic custom strategy plugins in 'strategies/' load successfully
+ai_agents_dir = os.path.join(project_root, 'AI agents')
+if ai_agents_dir not in sys.path:
+    sys.path.insert(0, ai_agents_dir)
 from config.paths import PATHS
 
 import MetaTrader5 as mt5
@@ -76,8 +80,7 @@ except Exception:
 # News blackout guard (ForexFactory — blocks trades 30min before/after HIGH-impact events)
 try:
     import importlib.util as _ilu
-    _guard_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                               'trading_agents', 'agents', 'news_blackout_guard.py')
+    _guard_path = os.path.join(project_root, 'agents', 'news_blackout_guard.py')
     _spec = _ilu.spec_from_file_location("news_blackout_guard", _guard_path)
     _mod  = _ilu.module_from_spec(_spec)
     _spec.loader.exec_module(_mod)
@@ -841,8 +844,8 @@ class SmartTradingBot:
 
     def load_live_strategies(self):
         """Load the dynamically generated strategies and Groq regime/risk router choices."""
-        router_config_path = r"C:\Users\sanaskri\Desktop\main_bot\AI agents\trading_agents\data\optimized_config.json"
-        strategy_config_path = r"C:\Users\sanaskri\Desktop\main_bot\AI agents\trading_agents\results\optimized_config.json"
+        router_config_path = PATHS.get("optimized_config_router")
+        strategy_config_path = PATHS.get("optimized_config")
         
         active_regime = "RANGE"
         active_risk = "LOW_RISK"
@@ -932,7 +935,7 @@ class SmartTradingBot:
 
         # 2. Fallback to historical CSV replays
         import glob
-        data_dir = r"PATHS["historical_data"]"
+        data_dir = PATHS["historical_data"]
         symbol_lower = self.SYMBOL.lower()
         if symbol_lower == "dxy":
             symbol_lower = "dollaridxusd"
@@ -1083,8 +1086,7 @@ class SmartTradingBot:
             
         # Factor D: Geopolitical News Risk Multiplier & Alignment Multiplier
         risk_multiplier = 1.0
-        sentiment_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                       'trading_agents', 'results', 'news_sentiment.json')
+        sentiment_path = PATHS.get("news_sentiment")
         if os.path.exists(sentiment_path):
             try:
                 with open(sentiment_path, "r", encoding="utf-8") as f:
@@ -1196,8 +1198,7 @@ class SmartTradingBot:
         btc_impact_weight = 0.0
         xau_sentiment_score = 0.0
         xau_impact_weight = 0.0
-        sentiment_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                       'trading_agents', 'results', 'news_sentiment.json')
+        sentiment_path = PATHS.get("news_sentiment")
         if os.path.exists(sentiment_path):
             try:
                 with open(sentiment_path, "r", encoding="utf-8") as f:
@@ -1478,8 +1479,7 @@ class SmartTradingBot:
         # --- Geopolitical/Macro News Sentiment Filters ---
         sentiment_score = 0.0
         impact_weight = 0.0
-        sentiment_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                       'trading_agents', 'results', 'news_sentiment.json')
+        sentiment_path = PATHS.get("news_sentiment")
         if os.path.exists(sentiment_path):
             try:
                 with open(sentiment_path, "r", encoding="utf-8") as f:
@@ -1813,10 +1813,8 @@ class SmartTradingBot:
         # Update geopolitical news sentiment (run only if file is older than 15 minutes)
         try:
             import importlib.util as _ilu
-            _agent_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                       'trading_agents', 'agents', 'news_sentiment_agent.py')
-            _results_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                         'trading_agents', 'results', 'news_sentiment.json')
+            _agent_path = os.path.join(project_root, 'agents', 'news_sentiment_agent.py')
+            _results_path = PATHS.get("news_sentiment")
             
             should_update = True
             if os.path.exists(_results_path):

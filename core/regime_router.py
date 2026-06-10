@@ -17,11 +17,29 @@ import requests
 import pandas as pd
 import numpy as np
 from datetime import datetime, timedelta
+import sys
+import os
+# Bootstrap import system to find the project root
+curr_path = os.path.abspath(__file__)
+project_root = None
+while True:
+    parent_path = os.path.dirname(curr_path)
+    if parent_path == curr_path:
+        project_root = os.path.dirname(os.path.abspath(__file__))
+        break
+    if os.path.exists(os.path.join(parent_path, '.git')) or os.path.exists(os.path.join(parent_path, 'core')) or os.path.exists(os.path.join(parent_path, 'config', 'paths.py')):
+        project_root = parent_path
+        break
+    curr_path = parent_path
+if project_root not in sys.path:
+    sys.path.insert(0, project_root)
+from config.paths import PATHS
+
 from pathlib import Path
 from dotenv import load_dotenv
 
 # ── Load API key from .env ────────────────────────────────────────────────────
-load_dotenv(Path(__file__).parent.parent.parent / ".env")
+load_dotenv(os.path.join(project_root, ".env"))
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 
 # ── Groq settings (OpenAI-compatible chat completions) ────────────────────────
@@ -29,11 +47,10 @@ GROQ_MODEL   = "llama-3.3-70b-versatile"
 GROQ_URL     = "https://api.groq.com/openai/v1/chat/completions"
 
 # ── Paths ──────────────────────────────────────────────────────────────────────
-BASE_DIR        = Path(__file__).parent.parent
-DB_PATTERN      = str(Path(__file__).parent.parent.parent)  # AI agents folder
-CONFIG_PATH     = BASE_DIR / "data" / "optimized_config.json"
-DECISION_LOG    = BASE_DIR / "data" / "gemini_decisions.json"
-ROUTER_LOG      = BASE_DIR / "data" / "regime_router.log"
+BASE_DIR        = Path(project_root)
+CONFIG_PATH     = Path(PATHS["optimized_config"])
+DECISION_LOG    = Path(project_root) / "data" / "live" / "gemini_decisions.json"
+ROUTER_LOG      = Path(project_root) / "logs" / "regime_router.log"
 
 logging.basicConfig(
     filename=str(ROUTER_LOG),
@@ -53,7 +70,7 @@ def load_historical_data_for_indicators(symbol: str) -> dict:
     with preventative data (volatility, macro trend).
     """
     symbol_lower = symbol.lower()
-    data_dir = Path(DB_PATTERN) / "historical_data"
+    data_dir = Path(PATHS["historical_data"])
     
     metrics = {
         "h4_trend": "UNKNOWN",
@@ -117,11 +134,9 @@ def load_historical_data_for_indicators(symbol: str) -> dict:
 def collect_performance_snapshot(symbols: list) -> dict:
     """Read last 24h trade results from all DBs and summarise."""
     snapshot = {}
-    agents_dir = Path(DB_PATTERN)
     cutoff = datetime.utcnow() - timedelta(hours=24)
-
     for symbol in symbols:
-        db_path = agents_dir / f"trading_bot_data_{symbol}.db"
+        db_path = Path(PATHS[f"{symbol.lower()}_db"])
         if not db_path.exists():
             log.warning(f"DB not found for {symbol}: {db_path}")
             continue

@@ -35,7 +35,7 @@ except ImportError:
 # =============================================================================
 # CONFIG: 2-Year Backtest for AI Training
 # =============================================================================
-DATA_DIR = r"PATHS["historical_data"]"
+DATA_DIR = PATHS["historical_data"]
 OUTPUT_DIR = r"C:\Users\sanaskri\Desktop\main_bot\Backtest data for AI"
 SYMBOLS = ["XAUUSD", "BTCUSD"]
 BASE_TF = "m1"

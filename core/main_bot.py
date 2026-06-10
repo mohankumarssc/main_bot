@@ -1597,13 +1597,30 @@ class SmartTradingBot:
             volatility_regime = "NORMAL"
 
             # Compute lot size using the bot's standard position sizing
-            lot_size = self.calculate_dynamic_lot_size(
+            base_lot_size = self.calculate_dynamic_lot_size(
                 sl, entry_price,
                 strategy_style="DAY_TRADING",
                 confidence=1.0,
                 volatility_regime=volatility_regime,
                 news_multiplier=news_multiplier
             )
+
+            # Apply Phase 5 Friction-Surviving Portfolio Weights
+            PORTFOLIO_WEIGHTS = {
+                "Precision Price Action (PPA)": 0.744,
+                "NY Range Strategy": 0.118,
+                "MTF Trend Strategy": 0.008,
+                "Mastering Gold Strategy": 0.130
+            }
+            weight = PORTFOLIO_WEIGHTS.get(strategy.name, 0.0)
+            
+            if weight == 0.0:
+                logger.warning(f"Skipping strategy {strategy.name}: Weight is 0% (quarantined or unknown).")
+                continue
+                
+            lot_size = round(base_lot_size * weight, 2)
+            if lot_size < self.config.get('min_lot', 0.01):
+                lot_size = self.config.get('min_lot', 0.01)
 
             candidate_trade = TradeRecord(
                 timestamp=str(datetime.datetime.utcnow()),
@@ -1845,9 +1862,11 @@ class SmartTradingBot:
             logger.info(f"Max global open trades ({MAX_OPEN_TRADES}) reached across account. Blocking new entries.")
             return
             
-        trade = self.generate_signal_with_ai()
+        # Quarantine Phase 5 Failed Strategies (Session-Based, AMT Model 1)
+        # We now rely 100% on the Friction-Surviving Custom Plugins
+        trade = None # self.generate_signal_with_ai()
         if trade is None:
-            # Fallback: check custom strategy plugins (PPA, NY Range, Gold 3-Pillar, MTF Trend, AMT Model 2)
+            # Check custom strategy plugins (PPA, NY Range, Gold 3-Pillar, MTF Trend)
             trade = self.generate_signal_custom_strategies()
         if trade is None:
             logger.info("No trading signal generated (JSON + custom strategies)")

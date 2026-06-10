@@ -15,23 +15,36 @@
 ============================================================
 """
 
-import os
 import sys
+import os
+# Bootstrap import system to find the project root
+curr_path = os.path.abspath(__file__)
+project_root = None
+while True:
+    parent_path = os.path.dirname(curr_path)
+    if parent_path == curr_path:
+        project_root = os.path.dirname(os.path.abspath(__file__))
+        break
+    if os.path.exists(os.path.join(parent_path, '.git')) or os.path.exists(os.path.join(parent_path, 'core')) or os.path.exists(os.path.join(parent_path, 'config', 'paths.py')):
+        project_root = parent_path
+        break
+    curr_path = parent_path
+if project_root not in sys.path:
+    sys.path.insert(0, project_root)
+from config.paths import PATHS
+
 import time
 import json
 from datetime import datetime, timedelta
 
-# Ensure the trading_agents directory is the working root
-ORCHESTRATOR_DIR = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, ORCHESTRATOR_DIR)
-
-RESULTS_DIR = os.path.join(ORCHESTRATOR_DIR, "results")
+# Set paths using the central paths configuration
+RESULTS_DIR = PATHS["backtest_results"]
 CHARTS_DIR  = os.path.join(RESULTS_DIR, "charts")
 HISTORY_DIR = os.path.join(RESULTS_DIR, "history")
 os.makedirs(CHARTS_DIR, exist_ok=True)
 os.makedirs(HISTORY_DIR, exist_ok=True)
 
-LOG_FILE = os.path.join(RESULTS_DIR, "continuous_run_log.txt")
+LOG_FILE = os.path.join(project_root, "logs", "continuous_run_log.txt")
 
 # --- Configuration ---
 CYCLE_WAIT_SECONDS = 300  # 5 minutes between cycles
@@ -240,7 +253,7 @@ def run_cycle(cycle_num):
     cycle_results["agents"]["healer"] = "OK"
 
     # -- Agent 5: Live Dashboard Visualizer --
-    from agents.live_dashboard_agent import run as run_dashboard
+    from agents.dashboard_agent import run as run_dashboard
     run_agent("Agent 5: Dashboard Visualizer", run_dashboard, step=5)
     cycle_results["agents"]["visualizer"] = "OK"
 
@@ -253,7 +266,7 @@ def run_cycle(cycle_num):
     )
     if run_gemini:
         try:
-            from agents.groq_regime_router import run as run_router
+            from core.regime_router import run as run_router
             router_result = run_agent("Agent 6: Groq Router (Llama 3.3 70B)", run_router, step=6)
             _last_gemini_run = now
             status    = router_result.get('status', 'unknown') if router_result else 'failed'

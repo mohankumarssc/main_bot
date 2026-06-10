@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="100%" height="100%" style="background-color: #0B0F19; font-family: 'Outfit', 'Inter', system-ui, sans-serif; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.4);">
+  <defs>
+    <linearGradient id="lineGrad_BTCUSDAMTOrderFlowModel1TrendFollowingcurvesvg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0.0"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="400" rx="12" fill="#0B0F19" />
+  <text x="400" y="35" text-anchor="middle" fill="#F8FAFC" font-size="16" font-weight="600">BTCUSD | AMT & Order Flow: Model 1 (Trend-Following) (Balance: $1,000 USD)</text>
+  <rect x="70" y="70" width="660" height="260" fill="#0F172A" fill-opacity="0.5" stroke="#1E293B" stroke-width="1.5" />
+  <line x1='70' y1='330.0' x2='730' y2='330.0' stroke='#1E293B' stroke-dasharray='4,4' />
+  <text x='60' y='334.0' text-anchor='end' fill='#94A3B8' font-size='10'>$981</text>
+  <line x1='70' y1='278.0' x2='730' y2='278.0' stroke='#1E293B' stroke-dasharray='4,4' />
+  <text x='60' y='282.0' text-anchor='end' fill='#94A3B8' font-size='10'>$991</text>
+  <line x1='70' y1='226.0' x2='730' y2='226.0' stroke='#1E293B' stroke-dasharray='4,4' />
+  <text x='60' y='230.0' text-anchor='end' fill='#94A3B8' font-size='10'>$1,000</text>
+  <line x1='70' y1='174.0' x2='730' y2='174.0' stroke='#1E293B' stroke-dasharray='4,4' />
+  <text x='60' y='178.0' text-anchor='end' fill='#94A3B8' font-size='10'>$1,010</text>
+  <line x1='70' y1='122.0' x2='730' y2='122.0' stroke='#1E293B' stroke-dasharray='4,4' />
+  <text x='60' y='126.0' text-anchor='end' fill='#94A3B8' font-size='10'>$1,019</text>
+  <line x1='70' y1='70.0' x2='730' y2='70.0' stroke='#1E293B' stroke-dasharray='4,4' />
+  <text x='60' y='74.0' text-anchor='end' fill='#94A3B8' font-size='10'>$1,029</text>
+  <line x1='70.0' y1='70' x2='70.0' y2='330' stroke='#1E293B' stroke-dasharray='4,4' />
+  <text x='70.0' y='348' text-anchor='middle' fill='#94A3B8' font-size='10'>T#0</text>
+  <line x1='202.0' y1='70' x2='202.0' y2='330' stroke='#1E293B' stroke-dasharray='4,4' />
+  <text x='202.0' y='348' text-anchor='middle' fill='#94A3B8' font-size='10'>T#5</text>
+  <line x1='334.0' y1='70' x2='334.0' y2='330' stroke='#1E293B' stroke-dasharray='4,4' />
+  <text x='334.0' y='348' text-anchor='middle' fill='#94A3B8' font-size='10'>T#11</text>
+  <line x1='466.0' y1='70' x2='466.0' y2='330' stroke='#1E293B' stroke-dasharray='4,4' />
+  <text x='466.0' y='348' text-anchor='middle' fill='#94A3B8' font-size='10'>T#17</text>
+  <line x1='598.0' y1='70' x2='598.0' y2='330' stroke='#1E293B' stroke-dasharray='4,4' />
+  <text x='598.0' y='348' text-anchor='middle' fill='#94A3B8' font-size='10'>T#23</text>
+  <line x1='730.0' y1='70' x2='730.0' y2='330' stroke='#1E293B' stroke-dasharray='4,4' />
+  <text x='730.0' y='348' text-anchor='middle' fill='#94A3B8' font-size='10'>T#29</text>
+  <polygon points='70,330 70.0,227.25981620718446 92.75862068965517,227.25981620718446 115.51724137931035,227.25981620718446 138.27586206896552,227.25981620718446 161.0344827586207,254.41102756892207 183.79310344827587,281.39933166248943 206.55172413793105,308.3333333333333 229.31034482758622,254.8454469507101 252.06896551724137,200.76023391812856 274.82758620689657,228.02005012531305 297.58620689655174,173.71762740183783 320.34482758620686,173.71762740183783 343.1034482758621,173.71762740183783 365.86206896551727,173.71762740183783 388.62068965517244,201.14035087719256 411.3793103448276,201.14035087719256 434.13793103448273,146.5664160401002 456.8965517241379,174.15204678362582 479.65517241379314,174.15204678362582 502.41379310344826,201.1946532999166 525.1724137931035,201.1946532999166 547.9310344827586,201.1946532999166 570.6896551724137,201.1946532999166 593.448275862069,201.1946532999166 616.2068965517242,201.1946532999166 638.9655172413793,146.7293233082711 661.7241379310345,91.66666666666669 684.4827586206897,119.52380952380943 707.2413793103449,147.2180451127819 730.0,147.2180451127819 730,330' fill='url(#lineGrad_BTCUSDAMTOrderFlowModel1TrendFollowingcurvesvg)' />
+  <polyline points='70.0,227.25981620718446 92.75862068965517,227.25981620718446 115.51724137931035,227.25981620718446 138.27586206896552,227.25981620718446 161.0344827586207,254.41102756892207 183.79310344827587,281.39933166248943 206.55172413793105,308.3333333333333 229.31034482758622,254.8454469507101 252.06896551724137,200.76023391812856 274.82758620689657,228.02005012531305 297.58620689655174,173.71762740183783 320.34482758620686,173.71762740183783 343.1034482758621,173.71762740183783 365.86206896551727,173.71762740183783 388.62068965517244,201.14035087719256 411.3793103448276,201.14035087719256 434.13793103448273,146.5664160401002 456.8965517241379,174.15204678362582 479.65517241379314,174.15204678362582 502.41379310344826,201.1946532999166 525.1724137931035,201.1946532999166 547.9310344827586,201.1946532999166 570.6896551724137,201.1946532999166 593.448275862069,201.1946532999166 616.2068965517242,201.1946532999166 638.9655172413793,146.7293233082711 661.7241379310345,91.66666666666669 684.4827586206897,119.52380952380943 707.2413793103449,147.2180451127819 730.0,147.2180451127819' fill='none' stroke='#10B981' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' />
+  <!-- Info Overlay -->
+  <rect x="85" y="85" width="200" height="55" rx="6" fill="#0F172A" fill-opacity="0.85" stroke="#334155" stroke-width="1"/>
+  <text x="95" y="102" fill="#94A3B8" font-size="10">Final Balance</text>
+  <text x="95" y="118" fill="#F8FAFC" font-size="13" font-weight="700">$1,014.74</text>
+  <text x="195" y="102" fill="#94A3B8" font-size="10">Net Profit</text>
+  <text x="195" y="118" fill="#10B981" font-size="13" font-weight="700">+$14.74</text>
+</svg>

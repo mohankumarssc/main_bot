@@ -31,12 +31,11 @@ import pandas as pd
 from typing import List, Dict
 
 # Paths
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-HISTORICAL_DIR = r"PATHS["historical_data"]"
-RESULTS_DIR = os.path.join(BASE_DIR, "trading_agents", "results")
-CONFIG_PATH = os.path.join(RESULTS_DIR, "optimized_config.json")
-MAIN_BOT_PATH = os.path.join(BASE_DIR, "main_bot.py")
-REPORT_PATH = os.path.join(BASE_DIR, "scratch", "diagnostics_report.md")
+BASE_DIR = project_root
+HISTORICAL_DIR = PATHS["historical_data"]
+CONFIG_PATH = PATHS["optimized_config"]
+MAIN_BOT_PATH = os.path.join(project_root, "core", "main_bot.py")
+REPORT_PATH = os.path.join(project_root, "scratch", "diagnostics_report.md")
 
 class DiagnosticsAgent:
     def __init__(self):
@@ -91,7 +90,7 @@ class DiagnosticsAgent:
         print("  - Checking SQLite database schemas...")
         symbols = ["BTCUSD", "XAUUSD", "DXY"]
         for sym in symbols:
-            db_path = os.path.join(BASE_DIR, f"trading_bot_data_{sym}.db")
+            db_path = PATHS.get(f"{sym.lower()}_db")
             if not os.path.exists(db_path):
                 self.log_issue("Database", f"Database file not found: trading_bot_data_{sym}.db (Will be created automatically on run)", "INFO")
                 continue

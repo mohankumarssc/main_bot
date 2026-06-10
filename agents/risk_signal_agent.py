@@ -9,7 +9,23 @@
 ============================================================
 """
 
+import sys
 import os
+# Bootstrap import system to find the project root
+curr_path = os.path.abspath(__file__)
+project_root = None
+while True:
+    parent_path = os.path.dirname(curr_path)
+    if parent_path == curr_path:
+        project_root = os.path.dirname(os.path.abspath(__file__))
+        break
+    if os.path.exists(os.path.join(parent_path, '.git')) or os.path.exists(os.path.join(parent_path, 'core')) or os.path.exists(os.path.join(parent_path, 'config', 'paths.py')):
+        project_root = parent_path
+        break
+    curr_path = parent_path
+if project_root not in sys.path:
+    sys.path.insert(0, project_root)
+from config.paths import PATHS
 import json
 import logging
 import numpy as np
@@ -24,8 +40,8 @@ except ImportError:
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger("RiskSignalAgent")
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RESULTS_DIR = os.path.join(BASE_DIR, "results")
+BASE_DIR = project_root
+RESULTS_DIR = PATHS["backtest_results"]
 os.makedirs(RESULTS_DIR, exist_ok=True)
 
 class RiskSignalAgent:
@@ -463,7 +479,7 @@ class RiskSignalAgent:
                         logger.info(f"[{sym} {style} {risk_lvl} {reg}] Top strategy detail saved -> {out_detail}")
                         
         # 3. Save master optimized config
-        out_config = os.path.join(RESULTS_DIR, "optimized_config.json")
+        out_config = PATHS["optimized_config"]
         with open(out_config, "w", encoding="utf-8") as f:
             json.dump(optimized_config, f, indent=2, ensure_ascii=False)
             

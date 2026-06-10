@@ -1,0 +1,8 @@
+{
+  "btc_sentiment_score": 0.0,
+  "btc_impact_weight": 0.0,
+  "xau_sentiment_score": 0.0,
+  "xau_impact_weight": 0.0,
+  "risk_multiplier": 1.0,
+  "key_findings": "GROQ API Key missing; defaulted to neutral."
+}

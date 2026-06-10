@@ -21,7 +21,7 @@ import json
 import pandas as pd
 import numpy as np
 
-DATA_DIR = r"PATHS["historical_data"]"
+DATA_DIR = PATHS["historical_data"]
 path = r"c:\Users\sanaskri\Desktop\main_bot\AI agents\trading_agents\results\mined_rules.json"
 
 with open(path, "r") as f:

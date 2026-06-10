@@ -26,7 +26,7 @@ from openpyxl.styles import Font, Alignment, PatternFill, Border, Side
 from openpyxl.utils import get_column_letter
 
 # --- Paths ---
-DATA_DIR = r"PATHS["historical_data"]"
+DATA_DIR = PATHS["historical_data"]
 WORKSPACE_DIR = r"c:\Users\sanaskri\Desktop\main_bot\AI agents"
 OUTPUT_EXCEL = os.path.join(WORKSPACE_DIR, "M30_Range_H4_Filter_Comparison.xlsx")
 

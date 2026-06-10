@@ -25,7 +25,7 @@ from datetime import datetime
 
 # --- Paths ---
 WORKSPACE_DIR = r"c:\Users\sanaskri\Desktop\main_bot\AI agents"
-DATA_DIR = r"PATHS["historical_data"]"
+DATA_DIR = PATHS["historical_data"]
 RESULTS_DIR = os.path.join(WORKSPACE_DIR, "trading_agents", "results")
 HISTORY_DIR = os.path.join(RESULTS_DIR, "history")
 DB_FILE = os.path.join(RESULTS_DIR, "simulated_trades.db")

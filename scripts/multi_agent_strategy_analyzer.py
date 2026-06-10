@@ -18,11 +18,12 @@ import xml.etree.ElementTree as ET
 from datetime import datetime
 
 # Setup paths
-WORKSPACE = r"c:\Users\sanaskri\Desktop\main_bot\AI agents"
-HISTORY_DIR = os.path.join(WORKSPACE, "trading_agents", "results", "history")
-EXCEL_XML_DIR = os.path.join(WORKSPACE, "scratch", "expanded_xlsx")
-REPORT_DIR = os.path.join(WORKSPACE, "scratch", "visual_reports")
-BRAIN_DIR = r"C:\Users\sanaskri\.gemini\antigravity-ide\brain\9c09e5e8-76bb-4adc-ad28-ab2e58011ac1"
+WORKSPACE = r"c:\Users\sanaskri\Desktop\main_bot"
+BACKTEST_RESULTS_DIR = os.path.join(WORKSPACE, "strategies", "backtest_results")
+HISTORY_DIR = os.path.join(WORKSPACE, "AI agents", "trading_agents", "results", "history")
+EXCEL_XML_DIR = os.path.join(WORKSPACE, "AI agents", "scratch", "expanded_xlsx")
+REPORT_DIR = os.path.join(WORKSPACE, "reports", "analysis")
+BRAIN_DIR = r"C:\Users\sanaskri\.gemini\antigravity-ide\brain\34b6b978-f5e5-4a6b-b017-52e7d74ad672"
 
 # Create report directory
 os.makedirs(REPORT_DIR, exist_ok=True)
@@ -152,6 +153,62 @@ def export_svg_equity_curve(equity_curve, file_path, title, line_color="#10B981"
         f.write("\n".join(svg))
 
 
+def export_png_equity_curve(equity_curve, file_path, title, line_color="#10B981"):
+    try:
+        import matplotlib
+        matplotlib.use('Agg')
+        import matplotlib.pyplot as plt
+        import numpy as np
+        
+        # Standard dark theme for the chart
+        plt.style.use('dark_background')
+        fig, ax = plt.subplots(figsize=(10, 5), dpi=150)
+        
+        # Colors to match the SVG theme
+        fig.patch.set_facecolor('#0B0F19')
+        ax.set_facecolor('#0F172A')
+        
+        x = np.arange(len(equity_curve))
+        y = np.array(equity_curve)
+        
+        ax.plot(x, y, color=line_color, linewidth=2.5, label='Equity')
+        
+        # Fill area under curve
+        ax.fill_between(x, y, min(equity_curve) * 0.98, color=line_color, alpha=0.15)
+        
+        # Grid lines
+        ax.grid(True, color='#1E293B', linestyle='--', linewidth=0.5, alpha=0.5)
+        
+        # Title and Labels
+        ax.set_title(title, fontsize=12, fontweight='bold', pad=15, color='#F8FAFC')
+        ax.set_xlabel('Trades', fontsize=10, color='#94A3B8')
+        ax.set_ylabel('Balance ($)', fontsize=10, color='#94A3B8')
+        
+        # Format axes ticks
+        ax.tick_params(colors='#94A3B8', labelsize=9)
+        ax.spines['top'].set_visible(False)
+        ax.spines['right'].set_visible(False)
+        ax.spines['bottom'].set_color('#1E293B')
+        ax.spines['left'].set_color('#1E293B')
+        
+        # Add info text in box (overlay style)
+        final_balance = equity_curve[-1]
+        net_profit = final_balance - equity_curve[0]
+        sign = "+" if net_profit >= 0 else ""
+        info_text = f"Final Balance: ${final_balance:,.2f}\nNet Profit: {sign}${net_profit:,.2f}"
+        
+        props = dict(boxstyle='round,pad=0.5', facecolor='#0F172A', edgecolor='#334155', alpha=0.85)
+        ax.text(0.05, 0.95, info_text, transform=ax.transAxes, fontsize=10,
+                verticalalignment='top', bbox=props, color='#F8FAFC')
+                
+        plt.tight_layout()
+        plt.savefig(file_path, facecolor=fig.get_facecolor(), edgecolor='none', bbox_inches='tight')
+        plt.close()
+        print(f"[VISUALIZATION] Successfully exported PNG chart to {file_path}")
+    except Exception as e:
+        print(f"[VISUALIZATION] Failed to export PNG chart: {e}")
+
+
 def run_discovery_agent():
     print("[AGENT 1: DISCOVERY] Scanning XML sheets, CSV folders, bot configs, and databases...")
     
@@ -210,7 +267,7 @@ def run_discovery_agent():
     print(f"[AGENT 1] Discovered {len(registry_strategies)} strategy configurations in Excel Registry XML.")
     
     # 2. Scan CSV logs
-    workspace_csvs = [f for f in os.listdir(WORKSPACE) if f.endswith("Trades.csv") and os.path.isfile(os.path.join(WORKSPACE, f))]
+    workspace_csvs = [f for f in os.listdir(BACKTEST_RESULTS_DIR) if f.endswith("Trades.csv") and os.path.isfile(os.path.join(BACKTEST_RESULTS_DIR, f))]
     history_csvs = []
     if os.path.exists(HISTORY_DIR):
         history_csvs = [f for f in os.listdir(HISTORY_DIR) if f.endswith(".csv") and os.path.isfile(os.path.join(HISTORY_DIR, f))]
@@ -218,7 +275,7 @@ def run_discovery_agent():
     print(f"[AGENT 1] Discovered {len(workspace_csvs)} CSV logs in workspace root and {len(history_csvs)} in history.")
     
     # 3. Read active bot config
-    config_path = os.path.join(WORKSPACE, "trading_agents", "results", "optimized_config.json")
+    config_path = os.path.join(WORKSPACE, "data", "live", "optimized_config.json")
     active_config_strategies = []
     
     if os.path.exists(config_path):
@@ -278,26 +335,26 @@ def run_difference_agent(discovery_data):
         "BTCUSD|M30 Range Low Vol Day Trading (VOLUxATRxMACD) + H4 Filter": os.path.join(HISTORY_DIR, "BTCUSD_M30_RANGE_LOW_VOL_DAY_TRADING_LONG_LOW_RISK_VOLUxATRxMACD_v1_H4Filter_YES_Trades.csv"),
         "BTCUSD|M30 Range High Vol Day Trading (ATRxMACD)": os.path.join(HISTORY_DIR, "BTCUSD_M30_RANGE_HIGH_VOL_DAY_TRADING_LONG_LOW_RISK_ATRxMACD_v1_H4Filter_NO_Trades.csv"),
         "BTCUSD|M30 Range High Vol Day Trading (ATRxMACD) + H4 Filter": os.path.join(HISTORY_DIR, "BTCUSD_M30_RANGE_HIGH_VOL_DAY_TRADING_LONG_LOW_RISK_ATRxMACD_v1_H4Filter_YES_Trades.csv"),
-        "XAUUSD|Precision Price Action: 3-Step Profit Formula": os.path.join(WORKSPACE, "XAUUSD_PPA_Backtest_Trades.csv"),
-        "BTCUSD|Precision Price Action: 3-Step Profit Formula": os.path.join(WORKSPACE, "BTCUSD_PPA_Backtest_Trades.csv"),
-        "XAUUSD|The Mechanical 4-Hour Range Framework": os.path.join(WORKSPACE, "XAUUSD_NY_Range_Backtest_Trades.csv"),
-        "BTCUSD|The Mechanical 4-Hour Range Framework": os.path.join(WORKSPACE, "BTCUSD_NY_Range_Backtest_Trades.csv"),
-        "XAUUSD|The Multi-Time Frame Crypto Trend Trading Strategy": os.path.join(WORKSPACE, "XAUUSD_MTF_Trend_Backtest_Trades.csv"),
-        "BTCUSD|The Multi-Time Frame Crypto Trend Trading Strategy": os.path.join(WORKSPACE, "BTCUSD_MTF_Trend_Backtest_Trades.csv"),
-        "XAUUSD|9 and 15 EMA Scalping Strategy": os.path.join(WORKSPACE, "XAUUSD_9_15_EMA_Scalping_Trades.csv"),
-        "BTCUSD|9 and 15 EMA Scalping Strategy": os.path.join(WORKSPACE, "BTCUSD_9_15_EMA_Scalping_Trades.csv"),
-        "XAUUSD|AMT & Order Flow: Model 1 (Trend-Following)": os.path.join(WORKSPACE, "XAUUSD_AMT_Model_1_Trades.csv"),
-        "BTCUSD|AMT & Order Flow: Model 1 (Trend-Following)": os.path.join(WORKSPACE, "BTCUSD_AMT_Model_1_Trades.csv"),
-        "XAUUSD|AMT & Order Flow: Model 2 (Mean-Reverting)": os.path.join(WORKSPACE, "XAUUSD_AMT_Model_2_Trades.csv"),
-        "BTCUSD|AMT & Order Flow: Model 2 (Mean-Reverting)": os.path.join(WORKSPACE, "BTCUSD_AMT_Model_2_Trades.csv"),
-        "XAUUSD|The Order Flow & AMT Framework (Fabio Valentino)": os.path.join(WORKSPACE, "XAUUSD_AMT_Order_Flow_Trades.csv"),
-        "BTCUSD|The Order Flow & AMT Framework (Fabio Valentino)": os.path.join(WORKSPACE, "BTCUSD_AMT_Order_Flow_Trades.csv"),
-        "XAUUSD|Mastering Gold: The Three Pillar Strategy for 2026": os.path.join(WORKSPACE, "XAUUSD_Gold_Strategy_H1_Trades.csv"),
-        "XAUUSD|Mastering Gold: The Three Pillar Strategy for 2026 (M5)": os.path.join(WORKSPACE, "XAUUSD_Gold_Strategy_M5_Trades.csv"),
-        "BTCUSD|Mastering Gold: The Three Pillar Strategy for 2026": os.path.join(WORKSPACE, "BTCUSD_Gold_Strategy_H1_Trades.csv"),
-        "BTCUSD|Mastering Gold: The Three Pillar Strategy for 2026 (M5)": os.path.join(WORKSPACE, "BTCUSD_Gold_Strategy_M5_Trades.csv"),
-        "XAUUSD|Market Structure Scalping: Price Action & Trend Confirmation": os.path.join(WORKSPACE, "XAUUSD_MSS_Backtest_Trades.csv"),
-        "BTCUSD|Market Structure Scalping: Price Action & Trend Confirmation": os.path.join(WORKSPACE, "BTCUSD_MSS_Backtest_Trades.csv"),
+        "XAUUSD|Precision Price Action: 3-Step Profit Formula": os.path.join(BACKTEST_RESULTS_DIR, "XAUUSD_PPA_Backtest_Trades.csv"),
+        "BTCUSD|Precision Price Action: 3-Step Profit Formula": os.path.join(BACKTEST_RESULTS_DIR, "BTCUSD_PPA_Backtest_Trades.csv"),
+        "XAUUSD|The Mechanical 4-Hour Range Framework": os.path.join(BACKTEST_RESULTS_DIR, "XAUUSD_NY_Range_Backtest_Trades.csv"),
+        "BTCUSD|The Mechanical 4-Hour Range Framework": os.path.join(BACKTEST_RESULTS_DIR, "BTCUSD_NY_Range_Backtest_Trades.csv"),
+        "XAUUSD|The Multi-Time Frame Crypto Trend Trading Strategy": os.path.join(BACKTEST_RESULTS_DIR, "XAUUSD_MTF_Trend_Backtest_Trades.csv"),
+        "BTCUSD|The Multi-Time Frame Crypto Trend Trading Strategy": os.path.join(BACKTEST_RESULTS_DIR, "BTCUSD_MTF_Trend_Backtest_Trades.csv"),
+        "XAUUSD|9 and 15 EMA Scalping Strategy": os.path.join(BACKTEST_RESULTS_DIR, "XAUUSD_9_15_EMA_Scalping_Trades.csv"),
+        "BTCUSD|9 and 15 EMA Scalping Strategy": os.path.join(BACKTEST_RESULTS_DIR, "BTCUSD_9_15_EMA_Scalping_Trades.csv"),
+        "XAUUSD|AMT & Order Flow: Model 1 (Trend-Following)": os.path.join(BACKTEST_RESULTS_DIR, "XAUUSD_AMT_Model_1_Trades.csv"),
+        "BTCUSD|AMT & Order Flow: Model 1 (Trend-Following)": os.path.join(BACKTEST_RESULTS_DIR, "BTCUSD_AMT_Model_1_Trades.csv"),
+        "XAUUSD|AMT & Order Flow: Model 2 (Mean-Reverting)": os.path.join(BACKTEST_RESULTS_DIR, "XAUUSD_AMT_Model_2_Trades.csv"),
+        "BTCUSD|AMT & Order Flow: Model 2 (Mean-Reverting)": os.path.join(BACKTEST_RESULTS_DIR, "BTCUSD_AMT_Model_2_Trades.csv"),
+        "XAUUSD|The Order Flow & AMT Framework (Fabio Valentino)": os.path.join(BACKTEST_RESULTS_DIR, "XAUUSD_AMT_Order_Flow_Trades.csv"),
+        "BTCUSD|The Order Flow & AMT Framework (Fabio Valentino)": os.path.join(BACKTEST_RESULTS_DIR, "BTCUSD_AMT_Order_Flow_Trades.csv"),
+        "XAUUSD|Mastering Gold: The Three Pillar Strategy for 2026": os.path.join(BACKTEST_RESULTS_DIR, "XAUUSD_Gold_Strategy_H1_Trades.csv"),
+        "XAUUSD|Mastering Gold: The Three Pillar Strategy for 2026 (M5)": os.path.join(BACKTEST_RESULTS_DIR, "XAUUSD_Gold_Strategy_M5_Trades.csv"),
+        "BTCUSD|Mastering Gold: The Three Pillar Strategy for 2026": os.path.join(BACKTEST_RESULTS_DIR, "BTCUSD_Gold_Strategy_H1_Trades.csv"),
+        "BTCUSD|Mastering Gold: The Three Pillar Strategy for 2026 (M5)": os.path.join(BACKTEST_RESULTS_DIR, "BTCUSD_Gold_Strategy_M5_Trades.csv"),
+        "XAUUSD|Market Structure Scalping: Price Action & Trend Confirmation": os.path.join(BACKTEST_RESULTS_DIR, "XAUUSD_MSS_Backtest_Trades.csv"),
+        "BTCUSD|Market Structure Scalping: Price Action & Trend Confirmation": os.path.join(BACKTEST_RESULTS_DIR, "BTCUSD_MSS_Backtest_Trades.csv"),
     }
     
     mapped_count = 0
@@ -468,6 +525,21 @@ def run_deployment_agent(discovery_data, diff_data):
     print(f"  - BORDERLINE: {len(borderline)}")
     print(f"  - UNSUITABLE: {len(unsuitable)}")
     
+    # Save deployable strategies scorecard to a new Excel spreadsheet
+    try:
+        import pandas as pd
+        df_scorecard = pd.DataFrame(deployable)
+        if 'EquityPath' in df_scorecard.columns:
+            df_scorecard = df_scorecard.drop(columns=['EquityPath'])
+        scorecard_excel_path = os.path.join(BACKTEST_RESULTS_DIR, "Deployable_Strategies_Scorecard.xlsx")
+        df_scorecard.to_excel(scorecard_excel_path, index=False)
+        print(f"[AGENT 3] Saved deployable scorecard Excel to: {scorecard_excel_path}")
+    except Exception as e:
+        print(f"[AGENT 3] Error exporting scorecard to Excel: {e}")
+
+    # Limit to deployable strategies only, as requested by the user
+    scorecard = deployable
+    
     return {
         'scorecard': scorecard,
         'portfolio_trades': portfolio_trades
@@ -475,20 +547,27 @@ def run_deployment_agent(discovery_data, diff_data):
 
 
 def run_visualization_agent(discovery_data, diff_data, deploy_data):
-    print("[AGENT 4: VISUALIZATION] Generating SVG equity curves and assembling report...")
+    print("[AGENT 4: VISUALIZATION] Generating SVG and PNG equity curves and assembling report...")
     
     scorecard = deploy_data['scorecard']
     portfolio_trades = deploy_data['portfolio_trades']
     
-    # 1. Generate SVGs for deployable and borderline strategies
+    # 1. Generate SVGs and PNGs for deployable and borderline strategies
     for s in scorecard:
         if s['Category'] in ["DEPLOYABLE", "BORDERLINE"]:
             clean_name = re.sub(r'[^a-zA-Z0-9]', '_', s['Name'])
-            file_name = f"{s['Symbol']}_{clean_name}_curve.svg"
-            file_path = os.path.join(REPORT_DIR, file_name)
+            
+            # SVG
+            svg_file_name = f"{s['Symbol']}_{clean_name}_curve.svg"
+            svg_file_path = os.path.join(REPORT_DIR, svg_file_name)
             title = f"{s['Symbol']} | {s['Name']} (Balance: $1,000 USD)"
             color = "#10B981" if s['Category'] == "DEPLOYABLE" else "#F59E0B"
-            export_svg_equity_curve(s['EquityPath'], file_path, title, color)
+            export_svg_equity_curve(s['EquityPath'], svg_file_path, title, color)
+            
+            # PNG
+            png_file_name = f"{s['Symbol']}_{clean_name}_curve.png"
+            png_file_path = os.path.join(REPORT_DIR, png_file_name)
+            export_png_equity_curve(s['EquityPath'], png_file_path, title, color)
             
     # 2. Simulate Combined Portfolio
     portfolio_curve = [1000.0]
@@ -527,9 +606,17 @@ def run_visualization_agent(discovery_data, diff_data, deploy_data):
         port_pf = portfolio_gross_profit / portfolio_gross_loss if portfolio_gross_loss > 0 else 999.0
         port_win_rate = (portfolio_wins / len(portfolio_trades)) * 100.0
         
-        # Save combined portfolio chart
-        port_path = os.path.join(REPORT_DIR, "combined_portfolio_equity_curve.svg")
-        export_svg_equity_curve(portfolio_curve, port_path, "Combined Diversified Portfolio (12 Strategies)", "#3B82F6")
+        # Save combined portfolio chart (SVG and PNG)
+        svg_port_path = os.path.join(REPORT_DIR, "combined_portfolio_equity_curve.svg")
+        export_svg_equity_curve(portfolio_curve, svg_port_path, f"Combined Diversified Portfolio ({len(scorecard)} Strategies)", "#3B82F6")
+        
+        png_port_path = os.path.join(REPORT_DIR, "combined_portfolio_equity_curve.png")
+        export_png_equity_curve(portfolio_curve, png_port_path, f"Combined Diversified Portfolio ({len(scorecard)} Strategies)", "#3B82F6")
+        
+    # Generate clean absolute URL for markdown rendering
+    brain_url_dir = BRAIN_DIR.replace("\\", "/").replace(" ", "%20")
+    if not brain_url_dir.startswith("/"):
+        brain_url_dir = "/" + brain_url_dir
         
     # 3. Assemble Markdown report
     md = []
@@ -597,8 +684,8 @@ def run_visualization_agent(discovery_data, diff_data, deploy_data):
     md.append("")
     md.append("## Agent 4: Portfolio Simulation & Visualization")
     md.append("")
-    md.append("### 1. Combined Portfolio Performance (12 DEPLOYABLE Strategies)")
-    md.append("When executing all 12 profitable, low-drawdown strategies concurrently on a **$1,000 USD starting balance**, the portfolio achieves significant diversification benefits:")
+    md.append(f"### 1. Combined Portfolio Performance ({len(scorecard)} DEPLOYABLE Strategies)")
+    md.append(f"When executing all {len(scorecard)} profitable, low-drawdown strategies concurrently on a **$1,000 USD starting balance**, the portfolio achieves significant diversification benefits:")
     md.append("")
     md.append(f"* **Total Mapped Trades:** {len(portfolio_trades)} trades")
     md.append(f"* **Win Rate:** {port_win_rate:.2f}%")
@@ -610,26 +697,22 @@ def run_visualization_agent(discovery_data, diff_data, deploy_data):
     md.append("### 2. Equity Curves")
     md.append("")
     md.append("#### Combined Portfolio Equity Curve")
-    md.append("![Combined Portfolio Equity Curve](combined_portfolio_equity_curve.svg)")
+    md.append(f"![Combined Portfolio Equity Curve](file://{brain_url_dir}/combined_portfolio_equity_curve.png)")
+    md.append("")
+    md.append(f"*View files:* [PNG Format](file://{brain_url_dir}/combined_portfolio_equity_curve.png) | [SVG Format](file://{brain_url_dir}/combined_portfolio_equity_curve.svg)")
     md.append("")
     md.append("#### Top Deployable Individual Equity Curves")
     md.append("````carousel")
-    md.append("```")
-    md.append("![BTCUSD Precision Price Action](BTCUSD_Precision_Price_Action__3_Step_Profit_Formula_curve.svg)")
-    md.append("```")
+    md.append(f"![BTCUSD Precision Price Action](file://{brain_url_dir}/BTCUSD_Precision_Price_Action__3_Step_Profit_Formula_curve.png)")
     md.append("<!-- slide -->")
-    md.append("```")
-    md.append("![XAUUSD Mechanical 4H Range](XAUUSD_The_Mechanical_4_Hour_Range_Framework_curve.svg)")
-    md.append("```")
+    md.append(f"![XAUUSD Mechanical 4H Range](file://{brain_url_dir}/XAUUSD_The_Mechanical_4_Hour_Range_Framework_curve.png)")
     md.append("<!-- slide -->")
-    md.append("```")
-    md.append("![XAUUSD Mastering Gold H1](XAUUSD_Mastering_Gold__The_Three_Pillar_Strategy_for_2026_curve.svg)")
-    md.append("```")
+    md.append(f"![XAUUSD Mastering Gold H1](file://{brain_url_dir}/XAUUSD_Mastering_Gold__The_Three_Pillar_Strategy_for_2026_curve.png)")
     md.append("<!-- slide -->")
-    md.append("```")
-    md.append("![BTCUSD 9 and 15 EMA Scalping](BTCUSD_9_and_15_EMA_Scalping_Strategy_curve.svg)")
-    md.append("```")
+    md.append(f"![BTCUSD 9 and 15 EMA Scalping](file://{brain_url_dir}/BTCUSD_9_and_15_EMA_Scalping_Strategy_curve.png)")
     md.append("````")
+    md.append("")
+    md.append("*(Note: If the images do not load, please click the links to open the files directly. Windows doesn't natively render SVG files inside some views.)*")
     md.append("")
     
     # Save reports
@@ -645,24 +728,19 @@ def run_visualization_agent(discovery_data, diff_data, deploy_data):
     with open(brain_report_path, 'w', encoding='utf-8') as f:
         f.write(md_content)
         
-    # Copy charts
-    charts = [
-        "combined_portfolio_equity_curve.svg",
-        "BTCUSD_Precision_Price_Action__3_Step_Profit_Formula_curve.svg",
-        "XAUUSD_The_Mechanical_4_Hour_Range_Framework_curve.svg",
-        "XAUUSD_Mastering_Gold__The_Three_Pillar_Strategy_for_2026_curve.svg",
-        "BTCUSD_9_and_15_EMA_Scalping_Strategy_curve.svg"
-    ]
-    for c in charts:
-        src = os.path.join(REPORT_DIR, c)
-        dst = os.path.join(BRAIN_DIR, c)
-        if os.path.exists(src):
-            with open(src, 'r', encoding='utf-8') as f_in:
+    # Copy all generated SVG and PNG curves to the brain artifacts directory dynamically
+    copied_count = 0
+    for f_name in os.listdir(REPORT_DIR):
+        if f_name.endswith("_curve.svg") or f_name.endswith("_curve.png"):
+            src = os.path.join(REPORT_DIR, f_name)
+            dst = os.path.join(BRAIN_DIR, f_name)
+            with open(src, 'rb') as f_in:
                 c_content = f_in.read()
-            with open(dst, 'w', encoding='utf-8') as f_out:
+            with open(dst, 'wb') as f_out:
                 f_out.write(c_content)
+            copied_count += 1
                 
-    print(f"[AGENT 4] Copied report and charts to Brain artifacts directory.")
+    print(f"[AGENT 4] Copied report and {copied_count} charts to Brain artifacts directory.")
 
 
 if __name__ == "__main__":

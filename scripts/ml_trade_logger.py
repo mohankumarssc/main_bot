@@ -46,8 +46,8 @@ XAU_PARAMS = dict(
 )
 DB_PATH = "trades_ai.db"
 MODEL_PATH = "ai_strategy_model.joblib"
-BTC_DATA_PATH = r"PATHS["historical_data"]\btcusd-m15-ask-2023-08-20-2025-08-20.csv"
-XAU_DATA_PATH = r"PATHS["historical_data"]\xauusd-m15-ask-2023-08-20-2025-08-20.csv"
+BTC_DATA_PATH = os.path.join(PATHS["historical_data"], "btcusd-m15-ask-2023-08-20-2025-08-20.csv")
+XAU_DATA_PATH = os.path.join(PATHS["historical_data"], "xauusd-m15-ask-2023-08-20-2025-08-20.csv")
 MIN_TRADE_LEN = 100
 
 ###############################

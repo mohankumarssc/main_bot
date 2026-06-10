@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="100%" height="100%" style="background-color: #0B0F19; font-family: 'Outfit', 'Inter', system-ui, sans-serif; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.4);">
+  <defs>
+    <linearGradient id="lineGrad_XAUUSDPrecisionPriceAction3StepProfitFormulacurvesvg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0.0"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="400" rx="12" fill="#0B0F19" />
+  <text x="400" y="35" text-anchor="middle" fill="#F8FAFC" font-size="16" font-weight="600">XAUUSD | Precision Price Action: 3-Step Profit Formula (Balance: $1,000 USD)</text>
+  <rect x="70" y="70" width="660" height="260" fill="#0F172A" fill-opacity="0.5" stroke="#1E293B" stroke-width="1.5" />
+  <line x1='70' y1='330.0' x2='730' y2='330.0' stroke='#1E293B' stroke-dasharray='4,4' />
+  <text x='60' y='334.0' text-anchor='end' fill='#94A3B8' font-size='10'>$891</text>
+  <line x1='70' y1='278.0' x2='730' y2='278.0' stroke='#1E293B' stroke-dasharray='4,4' />
+  <text x='60' y='282.0' text-anchor='end' fill='#94A3B8' font-size='10'>$1,153</text>
+  <line x1='70' y1='226.0' x2='730' y2='226.0' stroke='#1E293B' stroke-dasharray='4,4' />
+  <text x='60' y='230.0' text-anchor='end' fill='#94A3B8' font-size='10'>$1,414</text>
+  <line x1='70' y1='174.0' x2='730' y2='174.0' stroke='#1E293B' stroke-dasharray='4,4' />
+  <text x='60' y='178.0' text-anchor='end' fill='#94A3B8' font-size='10'>$1,676</text>
+  <line x1='70' y1='122.0' x2='730' y2='122.0' stroke='#1E293B' stroke-dasharray='4,4' />
+  <text x='60' y='126.0' text-anchor='end' fill='#94A3B8' font-size='10'>$1,938</text>
+  <line x1='70' y1='70.0' x2='730' y2='70.0' stroke='#1E293B' stroke-dasharray='4,4' />
+  <text x='60' y='74.0' text-anchor='end' fill='#94A3B8' font-size='10'>$2,199</text>
+  <line x1='70.0' y1='70' x2='70.0' y2='330' stroke='#1E293B' stroke-dasharray='4,4' />
+  <text x='70.0' y='348' text-anchor='middle' fill='#94A3B8' font-size='10'>T#0</text>
+  <line x1='202.0' y1='70' x2='202.0' y2='330' stroke='#1E293B' stroke-dasharray='4,4' />
+  <text x='202.0' y='348' text-anchor='middle' fill='#94A3B8' font-size='10'>T#4</text>
+  <line x1='334.0' y1='70' x2='334.0' y2='330' stroke='#1E293B' stroke-dasharray='4,4' />
+  <text x='334.0' y='348' text-anchor='middle' fill='#94A3B8' font-size='10'>T#8</text>
+  <line x1='466.0' y1='70' x2='466.0' y2='330' stroke='#1E293B' stroke-dasharray='4,4' />
+  <text x='466.0' y='348' text-anchor='middle' fill='#94A3B8' font-size='10'>T#13</text>
+  <line x1='598.0' y1='70' x2='598.0' y2='330' stroke='#1E293B' stroke-dasharray='4,4' />
+  <text x='598.0' y='348' text-anchor='middle' fill='#94A3B8' font-size='10'>T#17</text>
+  <line x1='730.0' y1='70' x2='730.0' y2='330' stroke='#1E293B' stroke-dasharray='4,4' />
+  <text x='730.0' y='348' text-anchor='middle' fill='#94A3B8' font-size='10'>T#22</text>
+  <polygon points='70,330 70.0,308.3333333333333 100.0,279.96713141319634 130.0,285.7922093805418 160.0,270.8131535498074 190.0,273.1225157463462 220.0,278.47856662386107 250.0,259.78107992417296 280.0,265.6757169938238 310.0,217.85284045740843 340.0,188.54063474591817 370.0,196.86586559041154 400.0,158.01611325139118 430.0,164.74148474286062 460.0,117.49098024827248 490.0,92.30661040787618 520.0,102.89549318167914 550.0,112.88219286980978 580.0,123.56448358099428 610.0,132.64890234207786 640.0,108.18397235981163 670.0,117.9818687702562 700.0,91.66666666666669 730.0,102.26946126093071 730,330' fill='url(#lineGrad_XAUUSDPrecisionPriceAction3StepProfitFormulacurvesvg)' />
+  <polyline points='70.0,308.3333333333333 100.0,279.96713141319634 130.0,285.7922093805418 160.0,270.8131535498074 190.0,273.1225157463462 220.0,278.47856662386107 250.0,259.78107992417296 280.0,265.6757169938238 310.0,217.85284045740843 340.0,188.54063474591817 370.0,196.86586559041154 400.0,158.01611325139118 430.0,164.74148474286062 460.0,117.49098024827248 490.0,92.30661040787618 520.0,102.89549318167914 550.0,112.88219286980978 580.0,123.56448358099428 610.0,132.64890234207786 640.0,108.18397235981163 670.0,117.9818687702562 700.0,91.66666666666669 730.0,102.26946126093071' fill='none' stroke='#10B981' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' />
+  <!-- Info Overlay -->
+  <rect x="85" y="85" width="200" height="55" rx="6" fill="#0F172A" fill-opacity="0.85" stroke="#334155" stroke-width="1"/>
+  <text x="95" y="102" fill="#94A3B8" font-size="10">Final Balance</text>
+  <text x="95" y="118" fill="#F8FAFC" font-size="13" font-weight="700">$2,036.85</text>
+  <text x="195" y="102" fill="#94A3B8" font-size="10">Net Profit</text>
+  <text x="195" y="118" fill="#10B981" font-size="13" font-weight="700">+$1,036.85</text>
+</svg>

@@ -44,13 +44,13 @@ except ImportError:
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger("HealerAgent")
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RESULTS_DIR = os.path.join(BASE_DIR, "results")
+BASE_DIR = project_root
+RESULTS_DIR = PATHS["backtest_results"]
 os.makedirs(RESULTS_DIR, exist_ok=True)
 
 class HealerAgent:
     def __init__(self, db_file=None):
-        self.db_file = db_file or os.path.join(BASE_DIR, "PATHS["xau_db"]")
+        self.db_file = db_file or PATHS["xau_db"]
         self.miner = AdaptiveMinerAgent()
         self.risk_engine = RiskSignalAgent()
         
@@ -102,7 +102,7 @@ class HealerAgent:
         """
         logger.info("Executing 24x7 Strategy Healer checks...")
         
-        config_path = os.path.join(RESULTS_DIR, "optimized_config.json")
+        config_path = PATHS["optimized_config"]
         if not os.path.exists(config_path):
             logger.info("No active production optimized_config.json found to monitor. Healing check complete.")
             return

@@ -34,14 +34,14 @@ import numpy as np
 from datetime import datetime
 
 # --- Paths ---
-DATA_DIR = r"PATHS["historical_data"]"
-WORKSPACE_DIR = r"c:\Users\sanaskri\Desktop\main_bot\AI agents"
-RESULTS_DIR = os.path.join(WORKSPACE_DIR, "trading_agents", "results")
+DATA_DIR = PATHS["historical_data"]
+WORKSPACE_DIR = project_root
+RESULTS_DIR = PATHS["backtest_results"]
 HISTORY_DIR = os.path.join(RESULTS_DIR, "history")
 os.makedirs(HISTORY_DIR, exist_ok=True)
 
-DB_FILE = os.path.join(RESULTS_DIR, "simulated_trades.db")
-REPORT_FILE = os.path.join(WORKSPACE_DIR, "scratch", "backtest_comparison_report.md")
+DB_FILE = os.path.join(PATHS["databases"], "simulated_trades.db")
+REPORT_FILE = os.path.join(project_root, "reports", "backtest", "backtest_comparison_report.md")
 
 class BacktestSimulationAgent:
     def __init__(self):

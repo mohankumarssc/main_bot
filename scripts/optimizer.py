@@ -42,7 +42,7 @@ except ImportError:
 # ===========================
 # CONFIGURATION
 # ===========================
-DATA_DIR = r"PATHS["historical_data"]"
+DATA_DIR = PATHS["historical_data"]
 OUTPUT_DIR = r"C:\Users\sanaskri\Desktop\main_bot\results"
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 

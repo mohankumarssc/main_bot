@@ -1024,7 +1024,7 @@ def run_backtest(
 
 
 if __name__ == "__main__":
-    DATA_DIR = r"PATHS["historical_data"]"
+    DATA_DIR = PATHS["historical_data"]
     MY_CSV_FILES = {
         "BTCUSD_M15": os.path.join(DATA_DIR, "btcusd-m15-ask-2023-08-20-2025-08-20.csv"),
         "BTCUSD_H4":  os.path.join(DATA_DIR, "btcusd-h4-ask-2023-08-20-2025-08-20.csv"),

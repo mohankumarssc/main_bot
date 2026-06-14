@@ -23,7 +23,7 @@ class MasteringGoldStrategy(BaseStrategy):
     def __init__(self):
         super().__init__()
         self._name = "Mastering Gold: Three Pillar"
-        self._symbols = ["BTCUSD", "XAUUSD"]
+        self._symbols = ["XAUUSD", "BTCUSD"]
 
         # Persistent state per symbol
         self._state: Dict[str, dict] = {}

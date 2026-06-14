@@ -136,7 +136,7 @@ def collect_performance_snapshot(symbols: list) -> dict:
     snapshot = {}
     cutoff = datetime.utcnow() - timedelta(hours=24)
     for symbol in symbols:
-        db_path = Path(PATHS[f"{symbol.lower()}_db"])
+        db_path = Path(PATHS[f"{symbol.lower().replace('usd', '')}_db"])
         if not db_path.exists():
             log.warning(f"DB not found for {symbol}: {db_path}")
             continue

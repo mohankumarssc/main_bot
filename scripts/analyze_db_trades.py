@@ -19,10 +19,9 @@ from config.paths import PATHS
 import os
 import duckdb
 
-WORKSPACE_DIR = r"c:\Users\sanaskri\Desktop\main_bot\AI agents"
 db_files = {
-    "BTCUSD": "PATHS["btc_db"]",
-    "XAUUSD": "PATHS["xau_db"]"
+    "BTCUSD": PATHS["btc_db"],
+    "XAUUSD": PATHS["xau_db"]
 }
 
 def analyze_trades_in_db():
@@ -34,8 +33,7 @@ def analyze_trades_in_db():
     report.append("# DuckDB Database Trade Performance Analysis Report")
     report.append("This report analyzes the recorded live/historical trades logged in the local SQLite databases using SQL queries via DuckDB.")
     
-    for symbol, db_name in db_files.items():
-        db_path = os.path.join(WORKSPACE_DIR, db_name)
+    for symbol, db_path in db_files.items():
         if not os.path.exists(db_path):
             continue
             

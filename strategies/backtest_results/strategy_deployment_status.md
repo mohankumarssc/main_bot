@@ -12,15 +12,15 @@ These strategies are actively running in the live bot. They are loaded either fr
 | 8 | BTCUSD | M30 | M30 Range High Vol Day Trading (ATRxMACD) | 48 | 35.42% | $15.88 | -4.19% | JSON Config Rule | `BTCUSD_M30_RANGE_HIGH_VOL_DAY_TRADING_LONG_LOW_RISK_ATRxMACD_v1` |  |
 | 22 | BTCUSD | M5 | M5 Range Low Vol Scalping (MeanRev) - RAW | 14654 | 35.80% | $9365.23 | -16.62% | JSON Config Rule | `BTCUSD_M5_RANGE_LOW_VOL_SCALPING_LONG_LOW_RISK_MeanRev_v1` |  |
 | 24 | XAUUSD | M5 | The Mechanical 4-Hour Range Framework | 260 | 40.00% | $2692.04 | -18.37% | Custom Strategy Plugin | `NYRange_XAUUSD_M5_LONG/SHORT` |  |
-| 25 | BTCUSD | M5 | The Mechanical 4-Hour Range Framework | 523 | 35.56% | $-114.96 | -64.49% | Custom Strategy Plugin | `NYRange_BTCUSD_M5_LONG/SHORT` | ⚠️ Discrepancy: Running in code plugin for BTCUSD, but backtest was unprofitable (Row 25 is NON-DEPLOYED). |
+| 25 | BTCUSD | M5 | The Mechanical 4-Hour Range Framework | 523 | 35.56% | $-114.96 | -64.49% | Custom Strategy Plugin | `NYRange_BTCUSD_M5_LONG/SHORT` |  |
 | 28 | XAUUSD | H1 | Precision Price Action: 3-Step Profit Formula | 22 | 45.45% | $1036.86 | -9.73% | Custom Strategy Plugin | `PPA_XAUUSD_H1_LONG/SHORT` |  |
 | 29 | BTCUSD | H1 | Precision Price Action: 3-Step Profit Formula | 70 | 54.29% | $3951.00 | -5.1% | Custom Strategy Plugin | `PPA_BTCUSD_H1_LONG/SHORT` |  |
 | 36 | XAUUSD | H1 | Mastering Gold: The Three Pillar Strategy for 2026 | 115 | 50.43% | $1087.27 | -15.23% | Custom Strategy Plugin | `Gold3P_XAUUSD_H1_LONG` |  |
-| 38 | BTCUSD | H1 | Mastering Gold: The Three Pillar Strategy for 2026 | 169 | 36.69% | $-203.40 | -49.29% | Custom Strategy Plugin | `Gold3P_BTCUSD_H1_LONG` | ⚠️ Discrepancy: Running in code plugin for BTCUSD, but backtest was unprofitable (Row 38 is NON-DEPLOYED). |
+| 38 | BTCUSD | H1 | Mastering Gold: The Three Pillar Strategy for 2026 | 169 | 36.69% | $-203.40 | -49.29% | Custom Strategy Plugin | `Gold3P_BTCUSD_H1_LONG` |  |
 | 40 | BTCUSD | M15 (Weekly/Daily/H4/H1 filters) | The Multi-Time Frame Crypto Trend Trading Strategy | 132 | 44.70% | $797.70 | -20.02% | Custom Strategy Plugin | `MTF_BTCUSD_M15_LONG/SHORT` |  |
 | 41 | XAUUSD | M15 (Weekly/Daily/H4/H1 filters) | The Multi-Time Frame Crypto Trend Trading Strategy | 114 | 50.00% | $1797.61 | -20.06% | Custom Strategy Plugin | `MTF_XAUUSD_M15_LONG/SHORT` |  |
-| 56 | BTCUSD | M5/M1 | AMT & Order Flow: Model 2 (Mean-Reverting) | 440 | 11.82% | $785.49 | -9.33% | Custom Strategy Plugin | `AMT2_BTCUSD_M1_LONG/SHORT` |  |
-| 57 | XAUUSD | M5/M1 | AMT & Order Flow: Model 2 (Mean-Reverting) | 698 | 9.46% | $359.15 | -12.6% | Custom Strategy Plugin | `AMT2_XAUUSD_M1_LONG/SHORT` |  |
+| 33 | BTCUSD | M5 | Session-Based Strategy (London Continuation) | 327 | 41.59% | $2182.60 | -21.02% | Custom Strategy Plugin | `LondonContinuation_BTCUSD_M5_LONG/SHORT` |  |
+| 32 | XAUUSD | M5 | Session-Based Strategy (London Continuation) | 237 | 33.76% | $-92.84 | -41.25% | Custom Strategy Plugin | `LondonContinuation_XAUUSD_M5_LONG/SHORT` |  |
 
 ## 🔵 Section 2: Mined / Automated Production Rules (Active in Bot but NOT in Registry)
 These are optimized rules that were generated and enabled in `optimized_config.json` but have not been logged in the Excel sheet registry:
@@ -48,7 +48,6 @@ These strategies have positive expectancy in historical backtests and are marked
 | 20 | XAUUSD | M5 | M5 Range Low Vol Scalping (MeanRev) - RAW | 9429 | 34.57% | $2817.77 | -42.09% | ACTIVE (RAW - Deployed) |
 | 21 | XAUUSD | M5 | M5 Range Low Vol Scalping (MeanRev) + M30 Filter | 5597 | 35.04% | $3154.34 | -28.79% | ACTIVE (M30 Filter - Deployed) |
 | 23 | BTCUSD | M5 | M5 Range Low Vol Scalping (MeanRev) + M30 Filter | 8386 | 35.68% | $5344.54 | -18.56% | ACTIVE (M30 Filter - Deployed) |
-| 33 | BTCUSD | M5 | Session-Based Strategy (London Continuation) | 327 | 41.59% | $2182.60 | -21.02% | ACTIVE (Deployed/Deployable) |
 | 54 | BTCUSD | M5/M1 | AMT & Order Flow: Model 1 (Trend-Following) | 29 | 20.69% | $14.73 | -1.49% | ACTIVE (Deployed/Deployable) |
 | 55 | XAUUSD | M5/M1 | AMT & Order Flow: Model 1 (Trend-Following) | 25 | 20.00% | $25.07 | -1.99% | ACTIVE (Deployed/Deployable) |
 | 58 | BTCUSD | M15/M1 | AMT & Order Flow: Model 2 (Mean-Reverting) - M15 (Scaled) | 572 | 11.19% | $498.62 | -12.45% | ACTIVE (Deployed/Deployable) |
@@ -76,7 +75,6 @@ These strategies are unprofitable, retired, or had excessive drawdown, and are N
 | 27 | XAUUSD | M1 | The Order Flow & AMT Framework (Fabio Valentino) | 673 | 43.83% | $561.48 | -39.11% | NON-DEPLOYED (High Drawdown) |
 | 30 | XAUUSD | H4 | Fibonacci and Pullback Trading | 141 | 38.30% | $-1000.00 | -101.66% | NON-DEPLOYED (Blown / Whipsaw) |
 | 31 | BTCUSD | H4 | Fibonacci and Pullback Trading | 129 | 31.78% | $-1000.00 | -95.38% | NON-DEPLOYED (Blown / Whipsaw) |
-| 32 | XAUUSD | M5 | Session-Based Strategy (London Continuation) | 237 | 33.76% | $-92.84 | -41.25% | NON-DEPLOYED (Unprofitable) |
 | 34 | XAUUSD | M5 | Market Structure Scalping: Price Action & Trend Confirmation | 3034 | 33.98% | $1832.00 | -36.56% | NON-DEPLOYED (High Trade Churn) |
 | 35 | BTCUSD | M5 | Market Structure Scalping: Price Action & Trend Confirmation | 4405 | 34.35% | $670.00 | -57.08% | NON-DEPLOYED (High Drawdown) |
 | 37 | XAUUSD | M5 | Mastering Gold: The Three Pillar Strategy for 2026 | 1032 | 36.43% | $-1000.00 | -95.33% | NON-DEPLOYED (Blown / Noise) |

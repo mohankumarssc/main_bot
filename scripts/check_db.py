@@ -16,8 +16,7 @@ if project_root not in sys.path:
     sys.path.insert(0, project_root)
 from config.paths import PATHS
 
-import sqlite3, os
-path = r"C:\Users\sanaskri\Desktop\main_bot\AI agents\PATHS["xau_db"]"
+path = PATHS["xau_db"]
 conn = sqlite3.connect(path)
 tables = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()]
 print("Tables:", tables)

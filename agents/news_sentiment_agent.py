@@ -27,7 +27,7 @@ RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 SENTIMENT_JSON = RESULTS_DIR / "news_sentiment.json"
 
 # Load Env
-load_dotenv(BASE_DIR.parent / ".env")
+load_dotenv(BASE_DIR / ".env")
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 GROQ_URL     = "https://api.groq.com/openai/v1/chat/completions"
 GROQ_MODEL   = "llama-3.3-70b-versatile"

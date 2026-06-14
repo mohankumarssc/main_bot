@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>XLSX Viewer</title>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+    <input type="file" id="excel-file">
+    <div id="status">Waiting for file...</div>
+    <script>
+        document.getElementById('excel-file').addEventListener('change', (e) => {
+            document.getElementById('status').innerText = "Loading file...";
+            const file = e.target.files[0];
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    const data = new Uint8Array(event.target.result);
+                    const workbook = XLSX.read(data, {type: 'array'});
+                    
+                    const result = {};
+                    workbook.SheetNames.forEach(sheetName => {
+                        const sheet = workbook.Sheets[sheetName];
+                        result[sheetName] = XLSX.utils.sheet_to_json(sheet, {header: 1});
+                    });
+                    
+                    const pre = document.createElement('pre');
+                    pre.id = 'output-data';
+                    pre.textContent = JSON.stringify(result, null, 2);
+                    document.body.appendChild(pre);
+                    document.getElementById('status').innerText = "Done!";
+                } catch (err) {
+                    document.getElementById('status').innerText = "Error: " + err.message;
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        });
+    </script>
+</body>
+</html>

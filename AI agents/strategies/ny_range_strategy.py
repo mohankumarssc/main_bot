@@ -25,7 +25,7 @@ class NYRangeStrategy(BaseStrategy):
     def __init__(self):
         super().__init__()
         self._name = "Mechanical 4H NY Range"
-        self._symbols = ["BTCUSD", "XAUUSD"]
+        self._symbols = ["XAUUSD", "BTCUSD"]
 
         # Persistent state per symbol
         self._state: Dict[str, dict] = {}

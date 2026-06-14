@@ -584,7 +584,7 @@ class AITradingEngine:
                 self.model = None
 
 class SmartTradingBot:
-    def __init__(self, symbol):
+    def __init__(self, symbol, bypass_sunday=False):
         if symbol not in SYMBOL_CONFIGS:
             raise ValueError(f"Symbol '{symbol}' is not in configuration.")
 
@@ -593,6 +593,7 @@ class SmartTradingBot:
         self.SYMBOL = self.config['symbol_name']
         self.ENTRY_TIMEFRAME = self.config['entry_tf']
         self.CONFIRM_TIMEFRAME = self.config['confirm_tf']
+        self.bypass_sunday = bypass_sunday
 
         self.DB_FILE = os.path.join(PATHS["databases"], f"trading_bot_data_{self.symbol}.db")
         self.ACCOUNT_DATA_DIR = os.path.join(PATHS["databases"], "..", "account", "account_279628404")
@@ -844,7 +845,7 @@ class SmartTradingBot:
 
     def load_live_strategies(self):
         """Load the dynamically generated strategies and Groq regime/risk router choices."""
-        router_config_path = PATHS.get("optimized_config_router")
+        router_config_path = PATHS.get("optimized_config")
         strategy_config_path = PATHS.get("optimized_config")
         
         active_regime = "RANGE"
@@ -886,17 +887,24 @@ class SmartTradingBot:
             elif "HIGH" in active_risk.upper():
                 risk_key = "HIGH_RISK"
                 
-            # Collect all strategies under this symbol
+            # Collect strategies under this symbol matching active regime & risk level (with fallback)
             active_strategies = []
             for style, style_group in symbol_config.items():
                 if isinstance(style_group, dict):
-                    for risk_level, risk_group in style_group.items():
-                        if isinstance(risk_group, dict):
-                            for regime_key, strategy in risk_group.items():
+                    # Determine risk level to load (fallback to LOW_RISK if target not found)
+                    target_risk = risk_key
+                    if target_risk not in style_group:
+                        target_risk = "LOW_RISK"
+                        
+                    risk_group = style_group.get(target_risk, {})
+                    if isinstance(risk_group, dict):
+                        for regime_key, strategy in risk_group.items():
+                            # Filter by regime: the regime_key (e.g. RANGE_LOW_VOL) must contain the active_regime (e.g. RANGE)
+                            if active_regime.upper() in regime_key.upper():
                                 if isinstance(strategy, dict) and "rule_name" in strategy:
                                     active_strategies.append(strategy)
                         
-            logger.info(f"Loaded ALL strategy catalogs from optimized_config.json for {self.SYMBOL} (no filters applied) | Found {len(active_strategies)} strategies.")
+            logger.info(f"Loaded active strategy configs matching Regime={active_regime} Risk={risk_key} (fallback applied) for {self.SYMBOL} | Found {len(active_strategies)} strategies.")
             return active_strategies, active_regime, risk_key
         except Exception as e:
             logger.error(f"Error loading live strategies from JSON: {e}")
@@ -1189,7 +1197,7 @@ class SmartTradingBot:
         """Dynamically loads and evaluates active regime-routed production strategies."""
         # --- Sunday Trade Protection ---
         # 6 is Sunday (UTC)
-        if datetime.datetime.utcnow().weekday() == 6:
+        if not self.bypass_sunday and datetime.datetime.utcnow().weekday() == 6:
             logger.info("🚫 Sunday Trade Protection Active. Blocking new entries to safeguard capital.")
             return None
 
@@ -1269,9 +1277,9 @@ class SmartTradingBot:
                     logger.info(f"⏳ Cooldown active for {rule_name}. Last entry: {last_entry}, current: {current_bar_time}. Skipping.")
                     continue
                     
-            # --- Higher-Order H4 Trend Confirmation Filter ---
-            # For lower timeframe strategies (e.g. M1, M5, M15, M30, H1), confirm macro trend direction on H4
-            if False:  # Disabled for now: timeframe.upper() in ("M1", "M5", "M15", "M30", "H1")
+            # --- Higher-Order Trend Confirmation Filters ---
+            # Dynamic H4 Filter
+            if strategy.get("h4_filter", False):
                 df_h4 = self.get_recent_data("H4")
                 if df_h4 is not None and len(df_h4) >= 50:
                     df_h4 = self.calculate_indicators_dynamic(df_h4)
@@ -1286,7 +1294,43 @@ class SmartTradingBot:
                         logger.info(f"🚫 H4 Trend Filter blocked SHORT entry for {rule_name}: H4 EMA50 ({h4_ema50:.4f}) > EMA200 ({h4_ema200:.4f})")
                         continue
                 else:
-                    logger.warning("Could not fetch sufficient H4 data to perform H4 trend validation. Proceeding with caution.")
+                    logger.warning(f"Could not fetch sufficient H4 data to perform H4 trend validation for {rule_name}. Proceeding with caution.")
+
+            # Dynamic H1 Filter
+            if strategy.get("h1_filter", False):
+                df_h1 = self.get_recent_data("H1")
+                if df_h1 is not None and len(df_h1) >= 50:
+                    df_h1 = self.calculate_indicators_dynamic(df_h1)
+                    h1_last = df_h1.iloc[-1]
+                    h1_ema50 = h1_last["ema50"]
+                    h1_ema200 = h1_last["ema200"]
+                    
+                    if direction == "LONG" and h1_ema50 <= h1_ema200:
+                        logger.info(f"🚫 H1 Trend Filter blocked LONG entry for {rule_name}: H1 EMA50 ({h1_ema50:.4f}) <= EMA200 ({h1_ema200:.4f})")
+                        continue
+                    elif direction == "SHORT" and h1_ema50 > h1_ema200:
+                        logger.info(f"🚫 H1 Trend Filter blocked SHORT entry for {rule_name}: H1 EMA50 ({h1_ema50:.4f}) > EMA200 ({h1_ema200:.4f})")
+                        continue
+                else:
+                    logger.warning(f"Could not fetch sufficient H1 data to perform H1 trend validation for {rule_name}. Proceeding with caution.")
+
+            # Dynamic M30 Filter
+            if strategy.get("m30_filter", False):
+                df_m30 = self.get_recent_data("M30")
+                if df_m30 is not None and len(df_m30) >= 50:
+                    df_m30 = self.calculate_indicators_dynamic(df_m30)
+                    m30_last = df_m30.iloc[-1]
+                    m30_ema50 = m30_last["ema50"]
+                    m30_ema200 = m30_last["ema200"]
+                    
+                    if direction == "LONG" and m30_ema50 <= m30_ema200:
+                        logger.info(f"🚫 M30 Trend Filter blocked LONG entry for {rule_name}: M30 EMA50 ({m30_ema50:.4f}) <= EMA200 ({m30_ema200:.4f})")
+                        continue
+                    elif direction == "SHORT" and m30_ema50 > m30_ema200:
+                        logger.info(f"🚫 M30 Trend Filter blocked SHORT entry for {rule_name}: M30 EMA50 ({m30_ema50:.4f}) > EMA200 ({m30_ema200:.4f})")
+                        continue
+                else:
+                    logger.warning(f"Could not fetch sufficient M30 data to perform M30 trend validation for {rule_name}. Proceeding with caution.")
                     
             # Compute standardized indicators
             df = self.calculate_indicators_dynamic(df)
@@ -1422,7 +1466,7 @@ class SmartTradingBot:
                     logger.info(f"📰 News direction aligns. Scaling up trade size by {news_multiplier:.2f}x. Alignment={alignment_score:.2f}")
 
                 # Compute lot size using the advanced three-phase positioning engine
-                candidate_trade.lot_size = self.calculate_dynamic_lot_size(
+                lot_size = self.calculate_dynamic_lot_size(
                     candidate_trade.stop_loss,
                     candidate_trade.entry_price,
                     strategy_style=strategy.get("style", "SCALPING"),
@@ -1430,6 +1474,9 @@ class SmartTradingBot:
                     volatility_regime=volatility_regime,
                     news_multiplier=news_multiplier
                 )
+                if "max_lot" in strategy:
+                    lot_size = min(lot_size, strategy["max_lot"])
+                candidate_trade.lot_size = lot_size
                 
                 # Double-check risk/reward
                 risk = abs(candidate_trade.entry_price - candidate_trade.stop_loss)
@@ -1461,9 +1508,11 @@ class SmartTradingBot:
 
                 # Record entry time for cooldown tracking
                 self.last_strategy_entry_time[rule_name] = df['time'].iloc[-1]
+                self.last_ai_rule_name = rule_name
                 return candidate_trade
                 
         logger.info("No trading signal generated across any dynamic active strategies.")
+        self.last_ai_rule_name = None
         return None
 
     def generate_signal_custom_strategies(self):
@@ -1472,7 +1521,7 @@ class SmartTradingBot:
             return None
 
         # --- Sunday Trade Protection ---
-        if datetime.datetime.utcnow().weekday() == 6:
+        if not self.bypass_sunday and datetime.datetime.utcnow().weekday() == 6:
             logger.info("🚫 Sunday Trade Protection Active (custom strategies).")
             return None
 
@@ -1607,10 +1656,11 @@ class SmartTradingBot:
 
             # Apply Phase 5 Friction-Surviving Portfolio Weights
             PORTFOLIO_WEIGHTS = {
-                "Precision Price Action (PPA)": 0.744,
-                "NY Range Strategy": 0.118,
-                "MTF Trend Strategy": 0.008,
-                "Mastering Gold Strategy": 0.130
+                "Precision Price Action (PPA)": 0.670,
+                "NY Range Strategy": 0.106,
+                "MTF Trend Strategy": 0.007,
+                "Mastering Gold Strategy": 0.117,
+                "London Continuation": 0.100
             }
             weight = PORTFOLIO_WEIGHTS.get(strategy.name, 0.0)
             
@@ -1864,7 +1914,11 @@ class SmartTradingBot:
             
         # Quarantine Phase 5 Failed Strategies (Session-Based, AMT Model 1)
         # We now rely 100% on the Friction-Surviving Custom Plugins
-        trade = None # self.generate_signal_with_ai()
+        trade = self.generate_signal_with_ai()
+        if trade:
+            logger.info(f"[JSON ENGINE] Signal generated | Rule: {getattr(self, 'last_ai_rule_name', 'UNKNOWN')} | Symbol: {self.SYMBOL} | Direction: {trade.signal}")
+        else:
+            logger.debug("[JSON ENGINE] No signal this cycle from mined rules")
         if trade is None:
             # Check custom strategy plugins (PPA, NY Range, Gold 3-Pillar, MTF Trend)
             trade = self.generate_signal_custom_strategies()
@@ -1979,6 +2033,7 @@ def main():
     parser.add_argument("--symbol", type=str, choices=["1", "2", "3", "BTCUSD", "XAUUSD", "BOTH"], help="Symbol choice: 1=BTCUSD, 2=XAUUSD, 3=BOTH")
     parser.add_argument("--news-guard", type=str, choices=["Y", "N", "y", "n"], help="Enable News Guard: Y/N")
     parser.add_argument("--mode", type=str, choices=["1", "2", "3", "4", "5", "6", "7", "8", "test", "continuous", "train", "stats", "init"], help="Execution mode")
+    parser.add_argument("--bypass-sunday", action="store_true", help="Bypass Sunday trade protection safety check")
     args, unknown = parser.parse_known_args()
 
     def safe_input(prompt, default=None):
@@ -2010,13 +2065,13 @@ def main():
 
     if sym_choice == '1':
         symbol = "BTCUSD"
-        bots = [SmartTradingBot("BTCUSD")]
+        bots = [SmartTradingBot("BTCUSD", bypass_sunday=args.bypass_sunday)]
     elif sym_choice == '2':
         symbol = "XAUUSD"
-        bots = [SmartTradingBot("XAUUSD")]
+        bots = [SmartTradingBot("XAUUSD", bypass_sunday=args.bypass_sunday)]
     elif sym_choice == '3':
         symbol = "BOTH"
-        bots = [SmartTradingBot("BTCUSD"), SmartTradingBot("XAUUSD")]
+        bots = [SmartTradingBot("BTCUSD", bypass_sunday=args.bypass_sunday), SmartTradingBot("XAUUSD", bypass_sunday=args.bypass_sunday)]
     else:
         print("Invalid choice, exiting.")
         return

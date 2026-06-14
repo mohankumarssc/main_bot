@@ -19,11 +19,10 @@ from config.paths import PATHS
 import os
 import duckdb
 
-WORKSPACE_DIR = r"c:\Users\sanaskri\Desktop\main_bot\AI agents"
 db_files = [
-    "PATHS["btc_db"]",
-    "PATHS["xau_db"]",
-    "PATHS["dxy_db"]"
+    PATHS["btc_db"],
+    PATHS["xau_db"],
+    PATHS["dxy_db"]
 ]
 
 def inspect_databases():
@@ -33,12 +32,12 @@ def inspect_databases():
     
     print("=== DUCKDB SQLITE DATABASE INSPECTION ===\n")
     
-    for db_name in db_files:
-        db_path = os.path.join(WORKSPACE_DIR, db_name)
+    for db_path in db_files:
         if not os.path.exists(db_path):
-            print(f"Database {db_name} not found at {db_path}\n")
+            print(f"Database not found at {db_path}\n")
             continue
             
+        db_name = os.path.basename(db_path)
         print(f"--- Database: {db_name} ---")
         try:
             alias = db_name.replace(".db", "").replace("trading_bot_data_", "db_")

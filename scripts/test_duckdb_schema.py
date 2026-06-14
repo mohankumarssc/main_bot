@@ -19,8 +19,7 @@ from config.paths import PATHS
 import os
 import duckdb
 
-WORKSPACE_DIR = r"c:\Users\sanaskri\Desktop\main_bot\AI agents"
-db_path = os.path.join(WORKSPACE_DIR, "PATHS["xau_db"]")
+db_path = PATHS["xau_db"]
 
 con = duckdb.connect()
 con.execute("INSTALL sqlite;")

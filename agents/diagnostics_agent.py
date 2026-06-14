@@ -90,7 +90,7 @@ class DiagnosticsAgent:
         print("  - Checking SQLite database schemas...")
         symbols = ["BTCUSD", "XAUUSD", "DXY"]
         for sym in symbols:
-            db_path = PATHS.get(f"{sym.lower()}_db")
+            db_path = PATHS.get(f"{sym.lower().replace('usd', '')}_db")
             if not os.path.exists(db_path):
                 self.log_issue("Database", f"Database file not found: trading_bot_data_{sym}.db (Will be created automatically on run)", "INFO")
                 continue

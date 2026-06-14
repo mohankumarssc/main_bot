@@ -586,7 +586,7 @@ def run_discovery(csv_paths: dict,
 # 7. ENTRY POINT — MULTI-SYMBOL
 # ═══════════════════════════════════════════════════════════
 if __name__ == "__main__":
-    DATA_DIR = r"PATHS["historical_data"]"
+    DATA_DIR = PATHS["historical_data"]
     BASE_OUT = r"C:\Users\sanaskri\Desktop\main_bot\discovery_results"
 
     SYMBOLS = {

@@ -2034,6 +2034,7 @@ def main():
     parser.add_argument("--news-guard", type=str, choices=["Y", "N", "y", "n"], help="Enable News Guard: Y/N")
     parser.add_argument("--mode", type=str, choices=["1", "2", "3", "4", "5", "6", "7", "8", "test", "continuous", "train", "stats", "init"], help="Execution mode")
     parser.add_argument("--bypass-sunday", action="store_true", help="Bypass Sunday trade protection safety check")
+    parser.add_argument("--sunday-mode", type=str, choices=["1", "2", "3"], help="Sunday behavior: 1=Trade BTCUSD only, 2=Bypass both, 3=Block both")
     args, unknown = parser.parse_known_args()
 
     def safe_input(prompt, default=None):
@@ -2063,15 +2064,50 @@ def main():
         print("3. BOTH BTCUSD & XAUUSD (Simultaneous)")
         sym_choice = safe_input("Enter choice (1-3): ", default="1")
 
+    # 1.5. Resolve Sunday Mode (only if running on Sunday or argument is passed)
+    sunday_mode = None
+    if args.sunday_mode:
+        sunday_mode = args.sunday_mode
+        logger.info(f"Command-line Sunday mode override active: {args.sunday_mode}")
+    elif datetime.datetime.utcnow().weekday() == 6:
+        print("\n" + "=" * 50)
+        print("⚠️ TODAY IS SUNDAY (UTC)")
+        print("Select Sunday Trade Protection / Weekend behavior:")
+        print("1. Trade BTCUSD only (Bypass Sunday block for BTCUSD, keep XAUUSD blocked)")
+        print("2. Continue with BOTH (Bypass Sunday block for both XAUUSD and BTCUSD)")
+        print("3. Full Protection (Enable Sunday block for both XAUUSD and BTCUSD)")
+        print("=" * 50)
+        sunday_mode = safe_input("Enter choice (1-3): ", default="1")
+
+    # Resolve bypass_sunday settings based on Sunday Mode or CLI args
+    btc_bypass = args.bypass_sunday
+    xau_bypass = args.bypass_sunday
+    
+    if sunday_mode == '1':
+        btc_bypass = True
+        xau_bypass = False
+        logger.info("Weekend Mode: Sunday block BYPASSED for BTCUSD, ACTIVE for XAUUSD.")
+    elif sunday_mode == '2':
+        btc_bypass = True
+        xau_bypass = True
+        logger.info("Weekend Mode: Sunday block BYPASSED for both BTCUSD and XAUUSD.")
+    elif sunday_mode == '3':
+        btc_bypass = False
+        xau_bypass = False
+        logger.info("Weekend Mode: Sunday block ACTIVE for both BTCUSD and XAUUSD.")
+
     if sym_choice == '1':
         symbol = "BTCUSD"
-        bots = [SmartTradingBot("BTCUSD", bypass_sunday=args.bypass_sunday)]
+        bots = [SmartTradingBot("BTCUSD", bypass_sunday=btc_bypass)]
     elif sym_choice == '2':
         symbol = "XAUUSD"
-        bots = [SmartTradingBot("XAUUSD", bypass_sunday=args.bypass_sunday)]
+        bots = [SmartTradingBot("XAUUSD", bypass_sunday=xau_bypass)]
     elif sym_choice == '3':
         symbol = "BOTH"
-        bots = [SmartTradingBot("BTCUSD", bypass_sunday=args.bypass_sunday), SmartTradingBot("XAUUSD", bypass_sunday=args.bypass_sunday)]
+        bots = [
+            SmartTradingBot("BTCUSD", bypass_sunday=btc_bypass),
+            SmartTradingBot("XAUUSD", bypass_sunday=xau_bypass)
+        ]
     else:
         print("Invalid choice, exiting.")
         return

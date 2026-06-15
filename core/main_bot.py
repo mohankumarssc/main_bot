@@ -78,18 +78,9 @@ except Exception:
     logger.warning("LightGBM not available. AI training and model persistence will be disabled.")
 
 # News blackout guard (ForexFactory — blocks trades 30min before/after HIGH-impact events)
-try:
-    import importlib.util as _ilu
-    _guard_path = os.path.join(project_root, 'agents', 'news_blackout_guard.py')
-    _spec = _ilu.spec_from_file_location("news_blackout_guard", _guard_path)
-    _mod  = _ilu.module_from_spec(_spec)
-    _spec.loader.exec_module(_mod)
-    get_news_guard = _mod.get_news_guard
-    NEWS_GUARD = get_news_guard()
-    logger.info("News Blackout Guard loaded. Upcoming events tracked.")
-except Exception as _e:
-    NEWS_GUARD = None
-    logger.warning(f"News Blackout Guard unavailable: {_e}. Proceeding without news filter.")
+# Disabled per user preference to rely 100% on technical strategy indicators
+NEWS_GUARD = None
+logger.info("News Blackout Guard is DISABLED (relying 100% on technical indicators).")
 
 # Custom Strategy Plugins (PPA, NY Range, Mastering Gold, MTF Trend, AMT Model 2)
 try:
@@ -1092,26 +1083,8 @@ class SmartTradingBot:
             final_lot = min(final_lot, 0.03)
             logger.info(f"⚡ VOLATILITY CAP ACTIVE: Vol regime is HIGH. Lot size capped at 0.03.")
             
-        # Factor D: Geopolitical News Risk Multiplier & Alignment Multiplier
-        risk_multiplier = 1.0
-        sentiment_path = PATHS.get("news_sentiment")
-        if os.path.exists(sentiment_path):
-            try:
-                with open(sentiment_path, "r", encoding="utf-8") as f:
-                    sent_data = json.load(f)
-                    risk_multiplier = float(sent_data.get("risk_multiplier", 1.0))
-            except Exception as e:
-                logger.warning(f"Failed to read news sentiment risk multiplier: {e}")
-        
-        # Scale by global risk multiplier
-        if risk_multiplier < 1.0:
-            final_lot = final_lot * risk_multiplier
-            logger.info(f"📰 Global macro risk scaling active. Multiplier: {risk_multiplier:.2f}")
-            
-        # Scale by strategy-sentiment alignment multiplier
-        if news_multiplier != 1.0:
-            final_lot = final_lot * news_multiplier
-            logger.info(f"📰 Strategy-sentiment alignment scaling active. Multiplier: {news_multiplier:.2f}")
+        # Factor D: Geopolitical News Risk Multiplier & Alignment Multiplier (disabled per user preference)
+        pass
             
         # Enforce final bounds and rounding
         final_lot = round(max(min_lot, min(final_lot, max_lot)), 2)
@@ -1201,23 +1174,11 @@ class SmartTradingBot:
             logger.info("🚫 Sunday Trade Protection Active. Blocking new entries to safeguard capital.")
             return None
 
-        # --- Geopolitical/Macro News Sentiment Filters ---
+        # --- Geopolitical/Macro News Sentiment Filters (disabled per user preference) ---
         btc_sentiment_score = 0.0
         btc_impact_weight = 0.0
         xau_sentiment_score = 0.0
         xau_impact_weight = 0.0
-        sentiment_path = PATHS.get("news_sentiment")
-        if os.path.exists(sentiment_path):
-            try:
-                with open(sentiment_path, "r", encoding="utf-8") as f:
-                    sent_data = json.load(f)
-                    btc_sentiment_score = float(sent_data.get("btc_sentiment_score", 0.0))
-                    btc_impact_weight = float(sent_data.get("btc_impact_weight", 0.0))
-                    xau_sentiment_score = float(sent_data.get("xau_sentiment_score", 0.0))
-                    xau_impact_weight = float(sent_data.get("xau_impact_weight", 0.0))
-                    logger.info(f"📰 Geopolitical News Sentiment -> BTC: Score={btc_sentiment_score:.2f}, Weight={btc_impact_weight:.2f} | Gold: Score={xau_sentiment_score:.2f}, Weight={xau_impact_weight:.2f}")
-            except Exception as e:
-                logger.warning(f"Could not load news sentiment for trade filters: {e}")
 
         # 1. Load active strategies matching the current routed regime and risk level
         active_strategies, active_regime, active_risk = self.load_live_strategies()
@@ -1449,21 +1410,8 @@ class SmartTradingBot:
                     except Exception as e:
                         logger.warning(f"AITradingEngine classifier check failed: {e}. Proceeding with base strategy rules.")
                 
-                # Evaluate Geopolitical Veto & Sizing logic
+                # Evaluate Geopolitical Veto & Sizing logic (disabled per user preference)
                 news_multiplier = 1.0
-                if alignment_score < 0:  # News opposes trade direction
-                    # If opposition is strong and AI trade confidence is low, block the trade (veto)
-                    if opposition_strength > 0.7 and conf < 0.75:
-                        logger.info(f"🚫 Geopolitical Veto blocked {direction} entry for {rule_name}: Opposition strength={opposition_strength:.2f} exceeds AI confidence={conf:.2f}")
-                        continue
-                    else:
-                        # Otherwise trade is allowed but lot size scaled down (min 0.2)
-                        news_multiplier = max(0.2, 1.0 - (opposition_strength * 0.8))
-                        logger.info(f"📰 News opposition detected. Scaling down trade size by {news_multiplier:.2f}x. Opposition={opposition_strength:.2f}, AI confidence={conf:.2f}")
-                elif alignment_score > 0:  # News aligns with trade direction
-                    # Scale up lot size (max 1.5)
-                    news_multiplier = min(1.5, 1.0 + (alignment_score * impact_weight * 0.5))
-                    logger.info(f"📰 News direction aligns. Scaling up trade size by {news_multiplier:.2f}x. Alignment={alignment_score:.2f}")
 
                 # Compute lot size using the advanced three-phase positioning engine
                 lot_size = self.calculate_dynamic_lot_size(
@@ -1525,22 +1473,9 @@ class SmartTradingBot:
             logger.info("🚫 Sunday Trade Protection Active (custom strategies).")
             return None
 
-        # --- Geopolitical/Macro News Sentiment Filters ---
+        # --- Geopolitical/Macro News Sentiment Filters (disabled per user preference) ---
         sentiment_score = 0.0
         impact_weight = 0.0
-        sentiment_path = PATHS.get("news_sentiment")
-        if os.path.exists(sentiment_path):
-            try:
-                with open(sentiment_path, "r", encoding="utf-8") as f:
-                    sent_data = json.load(f)
-                    if self.SYMBOL == "BTCUSD":
-                        sentiment_score = float(sent_data.get("btc_sentiment_score", 0.0))
-                        impact_weight = float(sent_data.get("btc_impact_weight", 0.0))
-                    else:
-                        sentiment_score = float(sent_data.get("xau_sentiment_score", 0.0))
-                        impact_weight = float(sent_data.get("xau_impact_weight", 0.0))
-            except Exception:
-                pass
 
         # Get account equity from MT5
         account_info = mt5.account_info()
@@ -1590,20 +1525,8 @@ class SmartTradingBot:
                     logger.warning(f"Custom strategy trade blocked by News Guard: {reason}")
                     continue
 
-            # --- Geopolitical sentiment filter ---
-            direction = trade_signal.signal  # 'BUY' or 'SELL'
-            alignment_score = sentiment_score if direction == 'BUY' else -sentiment_score
-            opposition_strength = abs(alignment_score) * impact_weight
-
+            # --- Geopolitical sentiment filter (disabled per user preference) ---
             news_multiplier = 1.0
-            if alignment_score < 0:
-                if opposition_strength > 0.7:
-                    logger.info(f"🚫 Geopolitical Veto blocked custom strategy {rule_name}: Opposition={opposition_strength:.2f}")
-                    continue
-                else:
-                    news_multiplier = max(0.2, 1.0 - (opposition_strength * 0.8))
-            elif alignment_score > 0:
-                news_multiplier = min(1.5, 1.0 + (alignment_score * impact_weight * 0.5))
 
             # --- Build TradeRecord from TradeSignal ---
             entry_price = trade_signal.entry_price
@@ -1877,28 +1800,8 @@ class SmartTradingBot:
     def run_iteration(self):
         logger.info(f"🔄 Starting trading iteration for symbol {self.SYMBOL}...")
         
-        # Update geopolitical news sentiment (run only if file is older than 15 minutes)
-        try:
-            import importlib.util as _ilu
-            _agent_path = os.path.join(project_root, 'agents', 'news_sentiment_agent.py')
-            _results_path = PATHS.get("news_sentiment")
-            
-            should_update = True
-            if os.path.exists(_results_path):
-                file_age = time.time() - os.path.getmtime(_results_path)
-                if file_age < 900:  # 15 minutes cache
-                    should_update = False
-            
-            if should_update:
-                _spec = _ilu.spec_from_file_location("news_sentiment_agent", _agent_path)
-                _mod  = _ilu.module_from_spec(_spec)
-                _spec.loader.exec_module(_mod)
-                agent = _mod.NewsSentimentAgent()
-                agent.run_update()
-            else:
-                logger.info("📰 Geopolitical news sentiment is fresh (updated < 15 min ago). Skipping Groq API request to save tokens.")
-        except Exception as e:
-            logger.warning(f"Failed to run automated NewsSentimentAgent update: {e}")
+        # Update geopolitical news sentiment disabled per user preference
+        pass
             
         if not self.connect_mt5():
             return
@@ -2112,43 +2015,9 @@ def main():
         print("Invalid choice, exiting.")
         return
 
-    # 2. Resolve News Guard Toggle
-    global NEWS_GUARD
-    ng_choice = None
-    if args.news_guard:
-        ng_choice = args.news_guard.upper()
-        logger.info(f"Command-line News Guard override active: {ng_choice}")
-        
-    if ng_choice is None:
-        print("\n" + "-" * 50)
-        print("NEWS GUARD (blocks trades 30 min around major events)")
-        print("  Y = ON  (recommended for live trading)")
-        print("  N = OFF (testing mode — no news filter)")
-        print("-" * 50)
-        ng_choice = safe_input("Enable News Guard? [Y/N, default=Y]: ", default="Y").upper()
-
-    if ng_choice == 'N':
-        NEWS_GUARD = None
-        print("[NEWS GUARD] DISABLED — bot will trade freely through news events.")
-        logger.info("News Guard DISABLED (testing mode).")
-    else:
-        if NEWS_GUARD is not None:
-            print("[NEWS GUARD] ENABLED — trades blocked 30 min before/after HIGH-impact events.")
-            logger.info("News Guard ENABLED.")
-            try:
-                upcoming = NEWS_GUARD.upcoming_events(hours_ahead=48)
-                if upcoming:
-                    print("\n--- Upcoming HIGH-Impact Events (next 48h) ---")
-                    for e in upcoming:
-                        dt_str = e['_dt'].strftime('%a %d-%b %H:%M UTC') if e.get('_dt') else '?'
-                        print(f"  [{e['country']}] {e['title']} | {dt_str}")
-                    print("  (Bot pauses 30 min before/after each event above)")
-                else:
-                    print("[News Guard] No HIGH-impact events in next 48h — full trading active.")
-            except Exception as e:
-                logger.warning(f"Could not load upcoming calendar details: {e}")
-        else:
-            print("[NEWS GUARD] Could not load — trading without news filter.")
+    # 2. Resolve News Guard Toggle (disabled per user preference)
+    NEWS_GUARD = None
+    print("[NEWS GUARD] DISABLED — news-based protections have been permanently disabled.")
 
     # 3. Resolve Execution Mode Choice
     mode_choice = None

@@ -767,26 +767,8 @@ class SmartTradingBot:
         lot = risk_amount / (stop_dist * pip_value)
         lot = round(max(min_lot, min(lot, max_lot)), 2)
         
-        # Factor D: Geopolitical News Risk Multiplier & Alignment Multiplier
-        risk_multiplier = 1.0
-        sentiment_path = PATHS.get("news_sentiment")
-        if os.path.exists(sentiment_path):
-            try:
-                with open(sentiment_path, "r", encoding="utf-8") as f:
-                    sent_data = json.load(f)
-                    risk_multiplier = float(sent_data.get("risk_multiplier", 1.0))
-            except Exception as e:
-                logger.warning(f"Failed to read news sentiment risk multiplier: {e}")
-        
-        # Scale by global risk multiplier
-        if risk_multiplier < 1.0:
-            lot = lot * risk_multiplier
-            logger.info(f"📰 Global macro risk scaling active. Multiplier: {risk_multiplier:.2f}")
-            
-        # Scale by strategy-sentiment alignment multiplier
-        if news_multiplier != 1.0:
-            lot = lot * news_multiplier
-            logger.info(f"📰 Strategy-sentiment alignment scaling active. Multiplier: {news_multiplier:.2f}")
+        # Factor D: Geopolitical News Risk Multiplier & Alignment Multiplier (disabled per user preference)
+        pass
             
         # Enforce final bounds and rounding
         lot = round(max(min_lot, min(lot, max_lot)), 2)
@@ -800,23 +782,11 @@ class SmartTradingBot:
             logger.info("🚫 Sunday Trade Protection Active. Blocking new entries to safeguard capital.")
             return None
 
-        # --- Geopolitical/Macro News Sentiment Filters ---
+        # --- Geopolitical/Macro News Sentiment Filters (disabled per user preference) ---
         btc_sentiment_score = 0.0
         btc_impact_weight = 0.0
         xau_sentiment_score = 0.0
         xau_impact_weight = 0.0
-        sentiment_path = PATHS.get("news_sentiment")
-        if os.path.exists(sentiment_path):
-            try:
-                with open(sentiment_path, "r", encoding="utf-8") as f:
-                    sent_data = json.load(f)
-                    btc_sentiment_score = float(sent_data.get("btc_sentiment_score", 0.0))
-                    btc_impact_weight = float(sent_data.get("btc_impact_weight", 0.0))
-                    xau_sentiment_score = float(sent_data.get("xau_sentiment_score", 0.0))
-                    xau_impact_weight = float(sent_data.get("xau_impact_weight", 0.0))
-                    logger.info(f"📰 Geopolitical News Sentiment -> BTC: Score={btc_sentiment_score:.2f}, Weight={btc_impact_weight:.2f} | Gold: Score={xau_sentiment_score:.2f}, Weight={xau_impact_weight:.2f}")
-            except Exception as e:
-                logger.warning(f"Could not load news sentiment for trade filters: {e}")
 
         df_entry = self.get_recent_data(self.ENTRY_TIMEFRAME)
         df_confirm = self.get_recent_data(self.CONFIRM_TIMEFRAME)
@@ -1047,28 +1017,8 @@ class SmartTradingBot:
     def run_iteration(self):
         logger.info(f"🔄 Starting trading iteration for symbol {self.SYMBOL}...")
         
-        # Update geopolitical news sentiment (run only if file is older than 15 minutes)
-        try:
-            import importlib.util as _ilu
-            _agent_path = os.path.join(project_root, 'agents', 'news_sentiment_agent.py')
-            _results_path = PATHS.get("news_sentiment")
-            
-            should_update = True
-            if os.path.exists(_results_path):
-                file_age = time.time() - os.path.getmtime(_results_path)
-                if file_age < 900:  # 15 minutes cache
-                    should_update = False
-            
-            if should_update:
-                _spec = _ilu.spec_from_file_location("news_sentiment_agent", _agent_path)
-                _mod  = _ilu.module_from_spec(_spec)
-                _spec.loader.exec_module(_mod)
-                agent = _mod.NewsSentimentAgent()
-                agent.run_update()
-            else:
-                logger.info("📰 Geopolitical news sentiment is fresh (updated < 15 min ago). Skipping Groq API request to save tokens.")
-        except Exception as e:
-            logger.warning(f"Failed to run automated NewsSentimentAgent update: {e}")
+        # Update geopolitical news sentiment disabled per user preference
+        pass
             
         if not self.connect_mt5():
             return

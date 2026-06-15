@@ -50,9 +50,9 @@ LOG_FILE = os.path.join(project_root, "logs", "continuous_run_log.txt")
 CYCLE_WAIT_SECONDS = 300  # 5 minutes between cycles
 MAX_CYCLES = 0  # 0 = infinite
 
-# --- Groq Regime Router Schedule ---
-GEMINI_ROUTER_INTERVAL_HOURS = 0.0  # Run every cycle (5 minutes) using Groq Llama 3.3 70B (14,400 calls/day free tier)
-_last_gemini_run = None             # Tracks last run time
+# --- Tiered Regime Router ---
+# Tier intervals are managed internally by the TieredRegimeRouter class
+# SCALPING: 15min | DAY_TRADING: 60min | SWING: 4h
 
 # --- Institutional Risk Guards ---
 MAX_DAILY_LOSS = 0.06
@@ -257,34 +257,25 @@ def run_cycle(cycle_num):
     run_agent("Agent 5: Dashboard Visualizer", run_dashboard, step=5)
     cycle_results["agents"]["visualizer"] = "OK"
 
-    # -- Agent 6: Groq Regime Router (every 30 minutes) --
-    global _last_gemini_run
-    now = datetime.now()
-    run_gemini = (
-        _last_gemini_run is None or
-        (now - _last_gemini_run) >= timedelta(hours=GEMINI_ROUTER_INTERVAL_HOURS)
-    )
-    if run_gemini:
-        try:
-            from core.regime_router import run as run_router
-            router_result = run_agent("Agent 6: Groq Router (Llama 3.3 70B)", run_router, step=6)
-            _last_gemini_run = now
-            status    = router_result.get('status', 'unknown') if router_result else 'failed'
-            decisions = router_result.get('decisions', {}) if router_result else {}
-            cycle_results["agents"]["gemini_router"] = f"OK — {status} | {len(decisions)} symbols"
-            for sym, dec in decisions.items():
-                print(f"     >> Groq: {sym}: {dec.get('action','?')} | {dec.get('regime','?')} | Risk={dec.get('risk_level','?')}")
-                log(f"  [Groq] {sym}: {dec.get('action','?')} | Regime: {dec.get('regime','?')} | Risk: {dec.get('risk_level','?')}")
-        except Exception as e:
-            log(f"  WARNING: Groq Router failed: {e}")
-            cycle_results["agents"]["gemini_router"] = f"FAILED: {e}"
-    else:
-        next_run  = _last_gemini_run + timedelta(hours=GEMINI_ROUTER_INTERVAL_HOURS)
-        hrs_left  = int((next_run - now).total_seconds() / 3600)
-        mins_left = int(((next_run - now).total_seconds() % 3600) / 60)
-        print(f"  [====================] Step 6/6  SKIPPED   Agent 6: Groq Router (next in {hrs_left}h {mins_left}m)")
-        log(f"  [Groq Router] Skipped — next run in {hrs_left}h {mins_left}m")
-        cycle_results["agents"]["gemini_router"] = f"SKIPPED — {hrs_left}h {mins_left}m"
+    # -- Agent 6: Tiered Regime Router (dual-key failover, multi-timeframe) --
+    try:
+        from core.regime_router import run as run_router
+        router_result = run_agent("Agent 6: Tiered Regime Router", run_router, step=6)
+        if router_result:
+            evaluated = router_result.get('tiers_evaluated', [])
+            skipped   = router_result.get('tiers_skipped', [])
+            decisions = router_result.get('decisions', {})
+            status    = router_result.get('status', 'unknown')
+            cycle_results["agents"]["gemini_router"] = f"OK — {status} | {len(evaluated)} tiers evaluated, {len(skipped)} skipped"
+            for sym, tier_decs in decisions.items():
+                for tier, dec in tier_decs.items():
+                    print(f"     >> {sym}|{tier}: {dec.get('regime','?')} | Risk={dec.get('risk_level','?')} | Conf={dec.get('confidence','?')}")
+                    log(f"  [Router] {sym}|{tier}: Regime={dec.get('regime','?')} | Risk={dec.get('risk_level','?')} | Conf={dec.get('confidence','?')}")
+        else:
+            cycle_results["agents"]["gemini_router"] = "FAILED: No result returned"
+    except Exception as e:
+        log(f"  WARNING: Tiered Regime Router failed: {e}")
+        cycle_results["agents"]["gemini_router"] = f"FAILED: {e}"
 
     # -- Compare with previous best --
     new_best = load_best_strategies()
@@ -311,7 +302,7 @@ def run_cycle(cycle_num):
         "risk_signal":           "Agent 3  Risk Engine",
         "healer":                "Agent 4  Healer",
         "visualizer":            "Agent 5  Dashboard",
-        "gemini_router":         "Agent 6  Groq Router",
+        "gemini_router":         "Agent 6  Tiered Router",
     }
     for key, label in agent_labels.items():
         status = cycle_results["agents"].get(key, "---")

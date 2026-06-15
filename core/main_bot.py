@@ -1875,8 +1875,10 @@ class SmartTradingBot:
             logger.info(f"AI Confidence: {self.ai_engine.ai_confidence:.2%}")
         logger.info("=" * 60)
 
-def run_continuous_both(bots):
+def run_continuous_both(bots, weekend_btc_only=False):
     logger.info("🔄 Starting continuous multi-asset trading mode for BOTH BTCUSD & XAUUSD...")
+    if weekend_btc_only:
+        logger.info("ℹ️ Weekend BTCUSD-only mode is active. XAUUSD will automatically resume on Monday UTC.")
     logger.info("💡 Each market is checked independently — closed markets are skipped automatically.")
     for bot in bots:
         bot.initialize_ai_learning()
@@ -1898,6 +1900,11 @@ def run_continuous_both(bots):
             num_positions = len(all_pos) if all_pos else 0
 
             for bot in bots:
+                # --- Per-symbol weekend check ---
+                if weekend_btc_only and bot.SYMBOL == "XAUUSD" and datetime.datetime.utcnow().weekday() in (5, 6):
+                    logger.info(f"ℹ️ Weekend Mode: XAUUSD is paused for the weekend. Will automatically resume on Monday UTC.")
+                    continue
+
                 # --- Per-symbol market open check ---
                 if not bot.is_market_open():
                     logger.info(f"🔴 {bot.SYMBOL} market is CLOSED — skipping this cycle, will retry next iteration.")
@@ -1972,11 +1979,11 @@ def main():
     if args.sunday_mode:
         sunday_mode = args.sunday_mode
         logger.info(f"Command-line Sunday mode override active: {args.sunday_mode}")
-    elif datetime.datetime.utcnow().weekday() == 6:
+    elif datetime.datetime.utcnow().weekday() in (5, 6):
         print("\n" + "=" * 50)
-        print("⚠️ TODAY IS SUNDAY (UTC)")
+        print("⚠️ TODAY IS THE WEEKEND (UTC)")
         print("Select Sunday Trade Protection / Weekend behavior:")
-        print("1. Trade BTCUSD only (Bypass Sunday block for BTCUSD, keep XAUUSD blocked)")
+        print("1. Trade BTCUSD only on weekend (Bypass Sunday block for BTCUSD, pause XAUUSD until Monday)")
         print("2. Continue with BOTH (Bypass Sunday block for both XAUUSD and BTCUSD)")
         print("3. Full Protection (Enable Sunday block for both XAUUSD and BTCUSD)")
         print("=" * 50)
@@ -1985,11 +1992,13 @@ def main():
     # Resolve bypass_sunday settings based on Sunday Mode or CLI args
     btc_bypass = args.bypass_sunday
     xau_bypass = args.bypass_sunday
+    weekend_btc_only = False
     
     if sunday_mode == '1':
         btc_bypass = True
         xau_bypass = False
-        logger.info("Weekend Mode: Sunday block BYPASSED for BTCUSD, ACTIVE for XAUUSD.")
+        weekend_btc_only = True
+        logger.info("Weekend Mode: Sunday block BYPASSED for BTCUSD, XAUUSD paused until Monday UTC.")
     elif sunday_mode == '2':
         btc_bypass = True
         xau_bypass = True
@@ -2061,7 +2070,7 @@ def main():
 
     elif mode_choice == '2':
         if symbol == "BOTH":
-            run_continuous_both(bots)
+            run_continuous_both(bots, weekend_btc_only=weekend_btc_only)
         else:
             bots[0].run_continuous()
 

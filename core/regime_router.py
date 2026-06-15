@@ -1,25 +1,30 @@
 """
-groq_regime_router.py
-=====================
-GROQ CLOUD REGIME ROUTER AGENT
-Runs every cycle (5 minutes) or daily. Reads trade performance telemetry 
-AND dynamic market indicators to make preventative regime KEEP/SWITCH decisions.
+regime_router.py
+================
+TIERED MULTI-TIMEFRAME REGIME ROUTER
+Uses Groq Cloud API (LLaMA 3.3 70B) via dual-key failover pool.
 
-Uses: Groq Cloud API
-Model: llama-3.3-70b-versatile
+Evaluates regimes in 3 tiers based on timeframe speed:
+  Tier 1 - SCALPING    → M1, M5   → every 15 minutes
+  Tier 2 - DAY_TRADING → M15, M30 → every 60 minutes
+  Tier 3 - SWING       → H1, H4   → every 4 hours
+
+Each tier is evaluated independently per symbol with its own prompt
+and its own schedule. Results are written to optimized_config.json
+with per-tier fields while maintaining backward compatibility.
 """
 
 import os
+import sys
 import json
 import sqlite3
 import logging
-import requests
 import pandas as pd
 import numpy as np
 from datetime import datetime, timedelta
-import sys
-import os
-# Bootstrap import system to find the project root
+from pathlib import Path
+
+# ── Bootstrap project root ────────────────────────────────────────────────────
 curr_path = os.path.abspath(__file__)
 project_root = None
 while True:
@@ -27,24 +32,17 @@ while True:
     if parent_path == curr_path:
         project_root = os.path.dirname(os.path.abspath(__file__))
         break
-    if os.path.exists(os.path.join(parent_path, '.git')) or os.path.exists(os.path.join(parent_path, 'core')) or os.path.exists(os.path.join(parent_path, 'config', 'paths.py')):
+    if (os.path.exists(os.path.join(parent_path, '.git')) or
+        os.path.exists(os.path.join(parent_path, 'core')) or
+        os.path.exists(os.path.join(parent_path, 'config', 'paths.py'))):
         project_root = parent_path
         break
     curr_path = parent_path
 if project_root not in sys.path:
     sys.path.insert(0, project_root)
+
 from config.paths import PATHS
-
-from pathlib import Path
-from dotenv import load_dotenv
-
-# ── Load API key from .env ────────────────────────────────────────────────────
-load_dotenv(os.path.join(project_root, ".env"))
-GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
-
-# ── Groq settings (OpenAI-compatible chat completions) ────────────────────────
-GROQ_MODEL   = "llama-3.3-70b-versatile"
-GROQ_URL     = "https://api.groq.com/openai/v1/chat/completions"
+from core.groq_client_pool import groq_pool
 
 # ── Paths ──────────────────────────────────────────────────────────────────────
 BASE_DIR        = Path(project_root)
@@ -52,93 +50,60 @@ CONFIG_PATH     = Path(PATHS["optimized_config"])
 DECISION_LOG    = Path(project_root) / "data" / "live" / "gemini_decisions.json"
 ROUTER_LOG      = Path(project_root) / "logs" / "regime_router.log"
 
+os.makedirs(ROUTER_LOG.parent, exist_ok=True)
+
 logging.basicConfig(
     filename=str(ROUTER_LOG),
     level=logging.INFO,
-    format="%(asctime)s [GROQ-ROUTER] %(levelname)s — %(message)s",
+    format="%(asctime)s [TIERED-ROUTER] %(levelname)s — %(message)s",
     datefmt="%Y-%m-%d %H:%M:%S"
 )
-log = logging.getLogger("GroqRegimeRouter")
+log = logging.getLogger("TieredRegimeRouter")
+
+# ── Symbols ────────────────────────────────────────────────────────────────────
+SYMBOLS = ["XAUUSD", "BTCUSD"]
+
+# ══════════════════════════════════════════════════════════════════════════════
+# TIER CONFIGURATION
+# ══════════════════════════════════════════════════════════════════════════════
+TIERS = {
+    "SCALPING": {
+        "timeframes":     ["M1", "M5"],
+        "interval_minutes": 15,
+        "style_keys":     ["SCALPING"],
+    },
+    "DAY_TRADING": {
+        "timeframes":     ["M15", "M30"],
+        "interval_minutes": 60,
+        "style_keys":     ["DAY_TRADING"],
+    },
+    "SWING": {
+        "timeframes":     ["H1", "H4"],
+        "interval_minutes": 240,   # 4 hours
+        "style_keys":     ["SWING_TRADING"],
+    },
+}
+
+# Valid regime and risk values for strict validation
+VALID_REGIMES = {"TREND", "RANGE", "CHOPPY"}
+VALID_RISK_LEVELS = {"LOW", "MEDIUM", "HIGH"}
+
+# Global tier that sets the backward-compat gemini_regime/gemini_risk_level
+GLOBAL_TIER = "SWING"
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# 1. DYNAMIC PREVENTATIVE INDICATORS ENGINE
-# ══════════════════════════════════════════════════════════════════════════════
-def load_historical_data_for_indicators(symbol: str) -> dict:
-    """
-    Reads the latest market indicators (M5 & H4) to feed the router
-    with preventative data (volatility, macro trend).
-    """
-    symbol_lower = symbol.lower()
-    data_dir = Path(PATHS["historical_data"])
-    
-    metrics = {
-        "h4_trend": "UNKNOWN",
-        "m5_volatility": "NORMAL",
-        "latest_price": 0.0,
-        "atr_ratio": 0.0
-    }
-    
-    # 1. Fetch H4 trend direction (EMA50 vs EMA200)
-    h4_pattern = f"*{symbol_lower}-h4-*.csv"
-    h4_files = list(data_dir.glob(h4_pattern))
-    if h4_files:
-        try:
-            df_h4 = pd.read_csv(h4_files[0])
-            df_h4.columns = [c.strip().lower() for c in df_h4.columns]
-            close = df_h4['close'].copy()
-            ema50 = close.ewm(span=50, adjust=False).mean().iloc[-1]
-            ema200 = close.ewm(span=200, adjust=False).mean().iloc[-1]
-            metrics["h4_trend"] = "BULLISH" if ema50 > ema200 else "BEARISH"
-            metrics["latest_price"] = float(close.iloc[-1])
-        except Exception as e:
-            log.warning(f"Error computing H4 trend for {symbol}: {e}")
-
-    # 2. Fetch M5 volatility regime (ATR Ratio relative to moving average)
-    m5_pattern = f"*{symbol_lower}-m5-*.csv"
-    m5_files = list(data_dir.glob(m5_pattern))
-    if m5_files:
-        try:
-            df_m5 = pd.read_csv(m5_files[0])
-            df_m5.columns = [c.strip().lower() for c in df_m5.columns]
-            close = df_m5['close'].copy()
-            
-            # Simple ATR-14 computation
-            hl = df_m5['high'] - df_m5['low']
-            hc = (df_m5['high'] - close.shift(1)).abs()
-            lc = (df_m5['low'] - close.shift(1)).abs()
-            tr = pd.concat([hl, hc, lc], axis=1).max(axis=1)
-            atr = tr.rolling(14).mean()
-            atr_ratio = atr / close
-            
-            # Check current vs 20-period MA of ATR ratio
-            curr_ratio = atr_ratio.iloc[-1]
-            ma_ratio = atr_ratio.rolling(20).mean().iloc[-1]
-            
-            metrics["atr_ratio"] = float(curr_ratio)
-            if curr_ratio > (1.2 * ma_ratio):
-                metrics["m5_volatility"] = "HIGH"
-            elif curr_ratio < (0.8 * ma_ratio):
-                metrics["m5_volatility"] = "LOW"
-            else:
-                metrics["m5_volatility"] = "NORMAL"
-        except Exception as e:
-            log.warning(f"Error computing M5 volatility for {symbol}: {e}")
-
-    return metrics
-
-
-# ══════════════════════════════════════════════════════════════════════════════
-# 2. COLLECT PERFORMANCE SNAPSHOT FROM DATABASE
+# 1. COLLECT PERFORMANCE SNAPSHOT FROM DATABASE
 # ══════════════════════════════════════════════════════════════════════════════
 def collect_performance_snapshot(symbols: list) -> dict:
     """Read last 24h trade results from all DBs and summarise."""
     snapshot = {}
     cutoff = datetime.utcnow() - timedelta(hours=24)
     for symbol in symbols:
-        db_path = Path(PATHS[f"{symbol.lower().replace('usd', '')}_db"])
+        db_path = Path(PATHS.get(f"{symbol.lower().replace('usd', '')}_db", ""))
         if not db_path.exists():
             log.warning(f"DB not found for {symbol}: {db_path}")
+            snapshot[symbol] = {"total_trades_24h": 0, "win_rate_pct": 0, "total_pnl_usd": 0}
             continue
 
         try:
@@ -164,249 +129,454 @@ def collect_performance_snapshot(symbols: list) -> dict:
 
             conn.close()
 
-            total_trades  = len(trades_data)
-            winning       = [t for t in trades_data if t.get("profit", 0) > 0]
-            losing        = [t for t in trades_data if t.get("profit", 0) <= 0]
-            total_pnl     = sum(t.get("profit", 0) for t in trades_data)
-            win_rate      = (len(winning) / total_trades * 100) if total_trades > 0 else 0
-            avg_win       = (sum(t["profit"] for t in winning) / len(winning)) if winning else 0
-            avg_loss      = (sum(t["profit"] for t in losing) / len(losing)) if losing else 0
+            total_trades = len(trades_data)
+            winning      = [t for t in trades_data if t.get("profit", 0) > 0]
+            losing       = [t for t in trades_data if t.get("profit", 0) <= 0]
+            total_pnl    = sum(t.get("profit", 0) for t in trades_data)
+            win_rate     = (len(winning) / total_trades * 100) if total_trades > 0 else 0
 
             snapshot[symbol] = {
                 "total_trades_24h": total_trades,
                 "win_rate_pct":     round(win_rate, 1),
                 "total_pnl_usd":    round(total_pnl, 2),
-                "avg_win_usd":      round(avg_win, 2),
-                "avg_loss_usd":     round(avg_loss, 2),
             }
 
         except Exception as e:
             log.error(f"Error reading DB for {symbol}: {e}")
-            snapshot[symbol] = {"error": str(e)}
+            snapshot[symbol] = {"total_trades_24h": 0, "win_rate_pct": 0, "total_pnl_usd": 0, "error": str(e)}
 
     return snapshot
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# 3. LOAD CURRENT STRATEGY CONFIG
+# 2. LOAD MARKET INDICATORS
+# ══════════════════════════════════════════════════════════════════════════════
+def load_market_indicators(symbol: str) -> dict:
+    """Read latest market indicators for preventative routing context."""
+    symbol_lower = symbol.lower()
+    data_dir = Path(PATHS["historical_data"])
+
+    metrics = {
+        "h4_trend": "UNKNOWN",
+        "m5_volatility": "NORMAL",
+        "latest_price": 0.0,
+        "atr_ratio": 0.0
+    }
+
+    # H4 trend direction (EMA50 vs EMA200)
+    h4_pattern = f"*{symbol_lower}-h4-*.csv"
+    h4_files = list(data_dir.glob(h4_pattern))
+    if h4_files:
+        try:
+            df_h4 = pd.read_csv(h4_files[0])
+            df_h4.columns = [c.strip().lower() for c in df_h4.columns]
+            close = df_h4['close'].copy()
+            ema50 = close.ewm(span=50, adjust=False).mean().iloc[-1]
+            ema200 = close.ewm(span=200, adjust=False).mean().iloc[-1]
+            metrics["h4_trend"] = "BULLISH" if ema50 > ema200 else "BEARISH"
+            metrics["latest_price"] = float(close.iloc[-1])
+        except Exception as e:
+            log.warning(f"Error computing H4 trend for {symbol}: {e}")
+
+    # M5 volatility regime
+    m5_pattern = f"*{symbol_lower}-m5-*.csv"
+    m5_files = list(data_dir.glob(m5_pattern))
+    if m5_files:
+        try:
+            df_m5 = pd.read_csv(m5_files[0])
+            df_m5.columns = [c.strip().lower() for c in df_m5.columns]
+            close = df_m5['close'].copy()
+            hl = df_m5['high'] - df_m5['low']
+            hc = (df_m5['high'] - close.shift(1)).abs()
+            lc = (df_m5['low'] - close.shift(1)).abs()
+            tr = pd.concat([hl, hc, lc], axis=1).max(axis=1)
+            atr = tr.rolling(14).mean()
+            atr_ratio = atr / close
+            curr_ratio = atr_ratio.iloc[-1]
+            ma_ratio = atr_ratio.rolling(20).mean().iloc[-1]
+            metrics["atr_ratio"] = float(curr_ratio)
+            if curr_ratio > (1.2 * ma_ratio):
+                metrics["m5_volatility"] = "HIGH"
+            elif curr_ratio < (0.8 * ma_ratio):
+                metrics["m5_volatility"] = "LOW"
+            else:
+                metrics["m5_volatility"] = "NORMAL"
+        except Exception as e:
+            log.warning(f"Error computing M5 volatility for {symbol}: {e}")
+
+    return metrics
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# 3. EXTRACT STRATEGY NAMES PER TIER FROM CONFIG
+# ══════════════════════════════════════════════════════════════════════════════
+def get_strategies_for_tier(config: dict, symbol: str, tier_name: str) -> list:
+    """
+    Extract strategy names from optimized_config.json that belong to a specific tier.
+    Maps tier to style keys and timeframes to find matching strategies.
+    """
+    tier_info = TIERS[tier_name]
+    valid_timeframes = set(tf.upper() for tf in tier_info["timeframes"])
+    style_keys = tier_info["style_keys"]
+    
+    symbol_config = config.get(symbol, {})
+    strategy_names = []
+
+    for style_key in style_keys:
+        style_group = symbol_config.get(style_key, {})
+        if not isinstance(style_group, dict):
+            continue
+        # Iterate through risk levels
+        for risk_level, risk_group in style_group.items():
+            if not isinstance(risk_group, dict):
+                continue
+            # Iterate through regime keys
+            for regime_key, strategy in risk_group.items():
+                if isinstance(strategy, dict) and "rule_name" in strategy:
+                    tf = strategy.get("timeframe", "").upper()
+                    if tf in valid_timeframes:
+                        strategy_names.append(strategy["rule_name"])
+
+    return strategy_names
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# 4. VALIDATE GROQ RESPONSE (STRICT)
+# ══════════════════════════════════════════════════════════════════════════════
+def validate_groq_response(response: dict) -> bool:
+    """
+    Strictly validate a Groq regime decision.
+    Returns True only if all required fields are present and valid.
+    """
+    if not isinstance(response, dict):
+        log.warning(f"Validation failed: response is not a dict: {type(response)}")
+        return False
+
+    regime = response.get("regime", "").upper()
+    risk   = response.get("risk_level", "").upper()
+
+    if regime not in VALID_REGIMES:
+        log.warning(f"Validation failed: regime '{regime}' not in {VALID_REGIMES}")
+        return False
+    if risk not in VALID_RISK_LEVELS:
+        log.warning(f"Validation failed: risk_level '{risk}' not in {VALID_RISK_LEVELS}")
+        return False
+
+    # Confidence must be 0.0-1.0 (optional but validate if present)
+    confidence = response.get("confidence")
+    if confidence is not None:
+        try:
+            conf_val = float(confidence)
+            if not (0.0 <= conf_val <= 1.0):
+                log.warning(f"Validation failed: confidence {conf_val} out of range [0,1]")
+                return False
+        except (TypeError, ValueError):
+            log.warning(f"Validation failed: confidence '{confidence}' is not a number")
+            return False
+
+    return True
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# 5. ASK GROQ FOR A SINGLE TIER+SYMBOL DECISION
+# ══════════════════════════════════════════════════════════════════════════════
+def ask_groq_for_tier(symbol: str, tier_name: str, perf_snapshot: dict,
+                      market_metrics: dict, strategy_names: list) -> dict | None:
+    """
+    Build a focused prompt for one tier+symbol and call Groq via the pool.
+    Returns validated response dict or None on failure/validation error.
+    """
+    tier_info = TIERS[tier_name]
+    timeframes_str = ", ".join(tier_info["timeframes"])
+    
+    # Performance data for this symbol
+    perf = perf_snapshot.get(symbol, {})
+    metrics = market_metrics.get(symbol, {})
+    
+    # Build compact strategy list
+    strat_list = ", ".join(strategy_names[:10]) if strategy_names else "none"
+    if len(strategy_names) > 10:
+        strat_list += f" (+{len(strategy_names)-10} more)"
+
+    prompt = (
+        f"You are a market regime classifier for {symbol} on timeframes [{timeframes_str}].\n"
+        f"Tier: {tier_name}\n"
+        f"24h stats: trades={perf.get('total_trades_24h',0)}, "
+        f"pnl=${perf.get('total_pnl_usd',0)}, "
+        f"win_rate={perf.get('win_rate_pct',0)}%\n"
+        f"Market: trend={metrics.get('h4_trend','UNKNOWN')}, "
+        f"volatility={metrics.get('m5_volatility','NORMAL')}, "
+        f"atr_ratio={metrics.get('atr_ratio',0):.4f}\n"
+        f"Active strategies: {strat_list}\n\n"
+        f"Classify the current market regime and risk level. "
+        f"If losing (pnl<-50), set risk=LOW. "
+        f"If high volatility + clear trend, prefer TREND. "
+        f"If choppy with whipsaws, use CHOPPY.\n\n"
+        f"Respond with ONLY valid JSON (no markdown, no explanation):\n"
+        f'{{"regime": "TREND"|"RANGE"|"CHOPPY", '
+        f'"risk_level": "LOW"|"MEDIUM"|"HIGH", '
+        f'"confidence": 0.0-1.0, '
+        f'"reasoning": "one sentence max", '
+        f'"recommended_active_strategies": ["name1", "name2"]}}'
+    )
+
+    messages = [{"role": "user", "content": prompt}]
+    
+    result = groq_pool.call(
+        messages=messages,
+        max_tokens=300,
+        temperature=0.1,
+        response_format={"type": "json_object"}
+    )
+
+    if result is None:
+        log.warning(f"[{tier_name}|{symbol}] Groq pool returned None — keeping existing config")
+        return None
+
+    # Normalize casing
+    if "regime" in result:
+        result["regime"] = result["regime"].upper()
+    if "risk_level" in result:
+        result["risk_level"] = result["risk_level"].upper()
+
+    # Validate
+    if not validate_groq_response(result):
+        log.warning(f"[{tier_name}|{symbol}] Validation failed for response: {json.dumps(result)}")
+        return None
+
+    log.info(f"[{tier_name}|{symbol}] ✅ Regime={result['regime']}, Risk={result['risk_level']}, "
+             f"Confidence={result.get('confidence', 'N/A')}")
+    return result
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# 6. TIERED REGIME ROUTER CLASS
+# ══════════════════════════════════════════════════════════════════════════════
+class TieredRegimeRouter:
+    """
+    Multi-timeframe regime router with independent tier schedules.
+    
+    Usage:
+        from core.regime_router import tiered_router
+        result = tiered_router.run_all()
+    """
+
+    def __init__(self):
+        # Track last run time per (tier, symbol) pair
+        self._last_run = {}  # key: "TIER|SYMBOL" -> datetime
+        
+    def _should_run_tier(self, tier_name: str, symbol: str) -> bool:
+        """Check if a tier+symbol combination is due for re-evaluation."""
+        key = f"{tier_name}|{symbol}"
+        interval_minutes = TIERS[tier_name]["interval_minutes"]
+        last = self._last_run.get(key)
+        
+        if last is None:
+            return True
+        
+        elapsed = (datetime.now() - last).total_seconds() / 60.0
+        return elapsed >= interval_minutes
+
+    def _mark_run(self, tier_name: str, symbol: str):
+        """Record that a tier+symbol was just evaluated."""
+        key = f"{tier_name}|{symbol}"
+        self._last_run[key] = datetime.now()
+
+    def run_all(self) -> dict:
+        """
+        Run all due tier+symbol evaluations.
+        
+        Called by the orchestrator every cycle (5 minutes).
+        Internally checks which tiers are due based on their intervals.
+        
+        Returns:
+            dict with status and per-tier decisions for logging
+        """
+        log.info("═" * 60)
+        log.info("TIERED REGIME ROUTER — Evaluation Cycle Started")
+        
+        # Step 1: Collect 24h performance snapshot
+        perf_snapshot = collect_performance_snapshot(SYMBOLS)
+        log.info(f"PnL Snapshot: {json.dumps(perf_snapshot)}")
+
+        # Step 2: Load market indicators per symbol
+        market_metrics = {}
+        for sym in SYMBOLS:
+            market_metrics[sym] = load_market_indicators(sym)
+        
+        # Step 3: Load current config
+        current_config = load_current_config()
+        
+        # Step 4: Evaluate each due tier+symbol
+        results = {
+            "status": "success",
+            "tiers_evaluated": [],
+            "tiers_skipped": [],
+            "decisions": {},
+        }
+        
+        any_updated = False
+        
+        for tier_name in TIERS:
+            for symbol in SYMBOLS:
+                tier_key = f"{tier_name}|{symbol}"
+                
+                if not self._should_run_tier(tier_name, symbol):
+                    # Calculate time until next run
+                    last = self._last_run.get(tier_key)
+                    interval = TIERS[tier_name]["interval_minutes"]
+                    if last:
+                        next_run = last + timedelta(minutes=interval)
+                        mins_left = max(0, (next_run - datetime.now()).total_seconds() / 60)
+                        results["tiers_skipped"].append(
+                            f"{tier_name}|{symbol} (next in {mins_left:.0f}m)"
+                        )
+                    log.info(f"[{tier_name}|{symbol}] ⏭️ Skipped — not due yet")
+                    continue
+                
+                # Get strategy names for this tier
+                strategy_names = get_strategies_for_tier(current_config, symbol, tier_name)
+                
+                log.info(f"[{tier_name}|{symbol}] 🔄 Evaluating ({len(strategy_names)} strategies)")
+                
+                # Ask Groq
+                decision = ask_groq_for_tier(
+                    symbol, tier_name, perf_snapshot, market_metrics, strategy_names
+                )
+                
+                if decision is not None:
+                    # Apply to config
+                    apply_tier_decision(current_config, symbol, tier_name, decision)
+                    self._mark_run(tier_name, symbol)
+                    any_updated = True
+                    
+                    results["tiers_evaluated"].append(f"{tier_name}|{symbol}")
+                    if symbol not in results["decisions"]:
+                        results["decisions"][symbol] = {}
+                    results["decisions"][symbol][tier_name] = {
+                        "regime": decision["regime"],
+                        "risk_level": decision["risk_level"],
+                        "confidence": decision.get("confidence", "N/A"),
+                        "reasoning": decision.get("reasoning", ""),
+                    }
+                else:
+                    # Groq failed or validation failed — mark as run to avoid hammering
+                    self._mark_run(tier_name, symbol)
+                    results["tiers_skipped"].append(f"{tier_name}|{symbol} (API/validation failure)")
+                    log.warning(f"[{tier_name}|{symbol}] ⚠️ No valid decision — config unchanged")
+
+        # Step 5: Save updated config if any changes were made
+        if any_updated:
+            save_config(current_config)
+            save_decision_log(perf_snapshot, results)
+
+        # Log summary
+        evaluated_count = len(results["tiers_evaluated"])
+        skipped_count = len(results["tiers_skipped"])
+        log.info(f"Cycle complete: {evaluated_count} evaluated, {skipped_count} skipped")
+        log.info("═" * 60)
+
+        return results
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# 7. APPLY TIER DECISIONS TO CONFIG
+# ══════════════════════════════════════════════════════════════════════════════
+def apply_tier_decision(config: dict, symbol: str, tier_name: str, decision: dict):
+    """
+    Write a single tier's decision into optimized_config.json.
+    Adds per-tier fields and updates the global gemini_regime/gemini_risk_level
+    for backward compatibility.
+    """
+    if symbol not in config:
+        config[symbol] = {}
+
+    # Write per-tier fields
+    config[symbol][f"{tier_name}_regime"]        = decision["regime"]
+    config[symbol][f"{tier_name}_risk"]          = decision["risk_level"]
+    config[symbol][f"{tier_name}_confidence"]    = decision.get("confidence", 0.0)
+    config[symbol][f"{tier_name}_last_review"]   = datetime.utcnow().isoformat()
+    config[symbol][f"{tier_name}_active_strats"] = decision.get("recommended_active_strategies", [])
+    config[symbol][f"{tier_name}_reasoning"]     = decision.get("reasoning", "")
+
+    # Update global backward-compat fields using the GLOBAL_TIER
+    if tier_name == GLOBAL_TIER:
+        config[symbol]["gemini_regime"]     = decision["regime"]
+        config[symbol]["gemini_risk_level"] = decision["risk_level"]
+        config[symbol]["gemini_reason"]     = decision.get("reasoning", "auto")
+        config[symbol]["gemini_action"]     = "SWITCH" if decision["regime"] != config[symbol].get("gemini_regime") else "KEEP"
+        config[symbol]["last_ai_review"]    = datetime.utcnow().isoformat()
+        config[symbol]["needs_strategy_refresh"] = True
+        log.info(f"[{symbol}] Global regime updated (from {tier_name}): "
+                 f"regime={decision['regime']}, risk={decision['risk_level']}")
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# 8. CONFIG I/O
 # ══════════════════════════════════════════════════════════════════════════════
 def load_current_config() -> dict:
     """Load the current optimized_config.json."""
     if CONFIG_PATH.exists():
         try:
-            with open(CONFIG_PATH, "r") as f:
+            with open(CONFIG_PATH, "r", encoding="utf-8") as f:
                 return json.load(f)
         except Exception as e:
             log.error(f"Could not load config: {e}")
     return {}
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-# 4. ASK GROQ FOR REGIME DECISION (Llama 3.3 70B)
-# ══════════════════════════════════════════════════════════════════════════════
-def ask_groq_router(performance_snapshot: dict, current_config: dict, market_metrics: dict) -> dict:
-    """
-    Compact Groq API request utilizing Llama-3.3-70b-versatile.
-    Fuses trade database PnL (feedback loop) and live market indicators (preventative).
-    """
-    if not GROQ_API_KEY or GROQ_API_KEY in ("PASTE_YOUR_KEY_HERE", ""):
-        log.warning("No valid Groq API key found in .env — skipping AI decision.")
-        return {"status": "no_api_key", "decisions": {}}
-
-    # Fuses performance data and preventative market metrics into an ultra-compact string
-    perf_lines = []
-    for sym in ["BTCUSD", "XAUUSD"]:
-        d = performance_snapshot.get(sym, {})
-        m = market_metrics.get(sym, {})
-        perf_lines.append(
-            f"{sym}:t={d.get('total_trades_24h',0)},"
-            f"pnl={d.get('total_pnl_usd',0)},"
-            f"trend={m.get('h4_trend','UNKNOWN')},"
-            f"vol={m.get('m5_volatility','NORMAL')}"
-        )
-    perf_summary = "|".join(perf_lines)
-
-    # Compact preventative prompt instructing AI to adapt regimes immediately
-    prompt = (
-        f"Data: {perf_summary}. "
-        f"If vol=HIGH or trend=BULLISH/BEARISH, switch RANGE -> TREND (or CHOPPY). "
-        f"If pnl<-50, switch + risk=LOW. "
-        f"Output JSON only: "
-        f'{{"XAUUSD":{{"action":"KEEP","regime":"TREND","risk_level":"MEDIUM"}},'
-        f'"BTCUSD":{{"action":"KEEP","regime":"RANGE","risk_level":"LOW"}}}}'
-    )
-
+def save_config(config: dict):
+    """Save updated config to optimized_config.json."""
+    CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
     try:
-        headers = {
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {GROQ_API_KEY}"
-        }
-        body = {
-            "model": GROQ_MODEL,
-            "messages": [
-                {"role": "user", "content": prompt}
-            ],
-            "temperature": 0.1,
-            "max_tokens": 120,
-            "response_format": {"type": "json_object"}
-        }
-
-        MAX_RETRIES = 3
-        for attempt in range(1, MAX_RETRIES + 1):
-            resp = requests.post(GROQ_URL, headers=headers, json=body, timeout=30)
-            if resp.status_code == 200:
-                break
-            elif resp.status_code in (429, 503):
-                wait = 10 * attempt
-                log.warning(f"Groq {resp.status_code} (attempt {attempt}/{MAX_RETRIES}) — retrying in {wait}s...")
-                if attempt < MAX_RETRIES:
-                    import time
-                    time.sleep(wait)
-            else:
-                resp.raise_for_status()
-
-        resp.raise_for_status()
-
-        raw_text = (resp.json()
-                    .get("choices", [{}])[0]
-                    .get("message", {})
-                    .get("content", "{}"))
-
-        raw_text = raw_text.strip()
-        if raw_text.startswith("```"):
-            raw_text = raw_text.split("```")[1]
-            if raw_text.startswith("json"):
-                raw_text = raw_text[4:]
-
-        raw_decisions = json.loads(raw_text)
-
-        # Normalize short values/keys
-        key_map = {"XAU": "XAUUSD", "BTC": "BTCUSD", "XAUUSD": "XAUUSD", "BTCUSD": "BTCUSD"}
-        field_map = {"a": "action", "r": "regime", "rl": "risk_level"}
-        decisions = {}
-        
-        for key in ["XAUUSD", "BTCUSD"]:
-            src = raw_decisions.get(key) or raw_decisions.get(key[:3], {})
-            normalized_src = {}
-            for k, v in src.items():
-                norm_k = field_map.get(k, k)
-                normalized_src[norm_k] = v
-            
-            val_map = {"S": "SWITCH", "K": "KEEP", "T": "TREND", "R": "RANGE", "C": "CHOPPY", "L": "LOW", "M": "MEDIUM", "H": "HIGH"}
-            normalized_src["action"] = val_map.get(normalized_src.get("action"), normalized_src.get("action", "KEEP"))
-            normalized_src["regime"] = val_map.get(normalized_src.get("regime"), normalized_src.get("regime", "TREND"))
-            normalized_src["risk_level"] = val_map.get(normalized_src.get("risk_level"), normalized_src.get("risk_level", "MEDIUM"))
-            
-            decisions[key] = normalized_src
-            decisions[key].setdefault("reason", "auto")
-
-        log.info(f"Groq Cloud decisions successfully updated: {json.dumps(decisions)}")
-        return {"status": "success", "decisions": decisions}
-
+        with open(CONFIG_PATH, "w", encoding="utf-8") as f:
+            json.dump(config, f, indent=2, ensure_ascii=False)
+        log.info(f"Config saved → {CONFIG_PATH}")
     except Exception as e:
-        log.error(f"Groq Cloud API connection failed: {e}")
-        return {"status": "error", "decisions": {}, "error": str(e)}
-
-
-# ══════════════════════════════════════════════════════════════════════════════
-# 5. APPLY GROQ ROUTER'S DECISIONS TO CONFIG
-# ══════════════════════════════════════════════════════════════════════════════
-def apply_decisions(current_config: dict, decisions: dict) -> dict:
-    """Update optimized_config.json based on Groq Cloud selections."""
-    updated = current_config.copy()
-
-    for symbol, decision in decisions.items():
-        if symbol not in updated:
-            updated[symbol] = {}
-
-        action     = decision.get("action", "KEEP")
-        regime     = decision.get("regime", "TREND")
-        risk       = decision.get("risk_level", "MEDIUM")
-        reason     = decision.get("reason", "")
-
-        updated[symbol]["gemini_regime"]     = regime
-        updated[symbol]["gemini_risk_level"] = risk
-        updated[symbol]["gemini_reason"]     = reason
-        updated[symbol]["gemini_action"]     = action
-        updated[symbol]["last_ai_review"]    = datetime.utcnow().isoformat()
-
-        if action == "SWITCH":
-            updated[symbol]["needs_strategy_refresh"] = True
-            log.info(f"[{symbol}] SWITCH flagged — Regime: {regime}, Risk: {risk}")
-        else:
-            updated[symbol]["needs_strategy_refresh"] = False
-            log.info(f"[{symbol}] KEEP — Regime: {regime}, Risk: {risk}")
-
-    return updated
+        log.error(f"Failed to save config: {e}")
 
 
 def save_decision_log(snapshot: dict, result: dict):
-    """Append today's decision to gemini_decisions.json."""
+    """Append decision history to gemini_decisions.json."""
     DECISION_LOG.parent.mkdir(parents=True, exist_ok=True)
     history = []
     if DECISION_LOG.exists():
         try:
-            with open(DECISION_LOG, "r") as f:
+            with open(DECISION_LOG, "r", encoding="utf-8") as f:
                 history = json.load(f)
         except Exception:
             history = []
 
     history.append({
-        "timestamp":   datetime.utcnow().isoformat(),
-        "performance": snapshot,
-        "decisions":   result.get("decisions", {}),
-        "api_status":  result.get("status", "unknown")
+        "timestamp":       datetime.utcnow().isoformat(),
+        "performance":     snapshot,
+        "tiers_evaluated": result.get("tiers_evaluated", []),
+        "decisions":       result.get("decisions", {}),
+        "api_status":      result.get("status", "unknown")
     })
-    history = history[-30:]
+    history = history[-50:]  # Keep last 50 entries
 
-    with open(DECISION_LOG, "w") as f:
-        json.dump(history, f, indent=2)
+    try:
+        with open(DECISION_LOG, "w", encoding="utf-8") as f:
+            json.dump(history, f, indent=2, ensure_ascii=False)
+    except Exception as e:
+        log.error(f"Failed to save decision log: {e}")
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# 6. MAIN ROUTER PIPELINE
+# SINGLETON + BACKWARD-COMPAT run() FUNCTION
 # ══════════════════════════════════════════════════════════════════════════════
+tiered_router = TieredRegimeRouter()
+
+
 def run():
-    log.info("═" * 60)
-    log.info("GROQ CLOUD REGIME ROUTER — Preventative Check Cycle Started")
+    """
+    Backward-compatible entry point for continuous_orchestrator.py.
+    Delegates to the tiered router.
+    """
+    return tiered_router.run_all()
 
-    symbols = ["XAUUSD", "BTCUSD"]
-
-    # Step 1: Collect 24h database performance PnL
-    snapshot = collect_performance_snapshot(symbols)
-    log.info(f"PnL Telemetry Snapshot: {json.dumps(snapshot)}")
-
-    # Step 2: Load preventative dynamic market indicators
-    log.info("Step 2: Loading dynamic preventative indicators...")
-    market_metrics = {}
-    for sym in symbols:
-        market_metrics[sym] = load_historical_data_for_indicators(sym)
-    log.info(f"Preventative Indicators: {json.dumps(market_metrics)}")
-
-    # Step 3: Load current active configurations
-    current_config = load_current_config()
-
-    # Step 4: Ask Groq Llama 3.3 for decision (Preventative fusion)
-    log.info("Step 4: Requesting decision from Groq Cloud Llama-3.3-70b-versatile...")
-    result = ask_groq_router(snapshot, current_config, market_metrics)
-
-    # Step 5: Save configurations
-    if result.get("decisions"):
-        updated_config = apply_decisions(current_config, result["decisions"])
-        CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
-        with open(CONFIG_PATH, "w") as f:
-            json.dump(updated_config, f, indent=2)
-        log.info(f"Optimized dynamic config updated -> {CONFIG_PATH}")
-    else:
-        log.warning("No router decisions retrieved — config unchanged.")
-
-    # Step 6: Log history snapshot
-    save_decision_log(snapshot, result)
-
-    log.info("GROQ CLOUD REGIME ROUTER — Cycle execution complete.")
-    log.info("═" * 60)
-
-    return result
 
 if __name__ == "__main__":
-    run()
+    result = run()
+    print(json.dumps(result, indent=2))

@@ -769,8 +769,7 @@ class SmartTradingBot:
         
         # Factor D: Geopolitical News Risk Multiplier & Alignment Multiplier
         risk_multiplier = 1.0
-        sentiment_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                       'results', 'news_sentiment.json')
+        sentiment_path = PATHS.get("news_sentiment")
         if os.path.exists(sentiment_path):
             try:
                 with open(sentiment_path, "r", encoding="utf-8") as f:
@@ -806,8 +805,7 @@ class SmartTradingBot:
         btc_impact_weight = 0.0
         xau_sentiment_score = 0.0
         xau_impact_weight = 0.0
-        sentiment_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                       'results', 'news_sentiment.json')
+        sentiment_path = PATHS.get("news_sentiment")
         if os.path.exists(sentiment_path):
             try:
                 with open(sentiment_path, "r", encoding="utf-8") as f:
@@ -1052,10 +1050,8 @@ class SmartTradingBot:
         # Update geopolitical news sentiment (run only if file is older than 15 minutes)
         try:
             import importlib.util as _ilu
-            _agent_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                       'agents', 'news_sentiment_agent.py')
-            _results_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                         'results', 'news_sentiment.json')
+            _agent_path = os.path.join(project_root, 'agents', 'news_sentiment_agent.py')
+            _results_path = PATHS.get("news_sentiment")
             
             should_update = True
             if os.path.exists(_results_path):

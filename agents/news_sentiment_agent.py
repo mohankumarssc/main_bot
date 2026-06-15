@@ -22,9 +22,20 @@ log = logging.getLogger("NewsSentimentAgent")
 # Pathing
 AGENT_DIR = Path(__file__).parent
 BASE_DIR = AGENT_DIR.parent
-RESULTS_DIR = BASE_DIR / "results"
-RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-SENTIMENT_JSON = RESULTS_DIR / "news_sentiment.json"
+
+try:
+    import sys
+    sys.path.insert(0, str(BASE_DIR))
+    from config.paths import PATHS
+    SENTIMENT_JSON = Path(PATHS.get("news_sentiment"))
+except Exception as e:
+    log.warning(f"Could not load PATHS from config.paths: {e}. Falling back to default data/live/news_sentiment.json")
+    SENTIMENT_JSON = BASE_DIR / "data" / "live" / "news_sentiment.json"
+
+try:
+    SENTIMENT_JSON.parent.mkdir(parents=True, exist_ok=True)
+except Exception as e:
+    log.error(f"Failed to create parent directory for news sentiment JSON: {e}")
 
 # Load Env
 load_dotenv(BASE_DIR / ".env")

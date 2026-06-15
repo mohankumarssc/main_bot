@@ -1,10 +1,8 @@
 {
-  "btc_sentiment_score": -0.3,
-  "btc_impact_weight": 0.6,
-  "xau_sentiment_score": 0.7,
-  "xau_impact_weight": 0.8,
-  "risk_multiplier": 0.8,
-  "key_findings": "The current macro environment is characterized by high inflation, potential oil market volatility, and ongoing geopolitical tensions, particularly between the US and Iran. However, recent headlines suggest a possible US-Iran deal, which could temporarily alleviate some of these pressures.",
-  "gold_bias_reason": "Gold is seen as a hedge against inflation, which is currently at a 3-year high. The metal's historical performance during periods of high inflation supports a bullish outlook, with some forecasts suggesting gold could reach $4,000.",
-  "btc_bias_reason": "Bitcoin's price is under pressure due to various factors, including potential regulatory changes and a lack of clear bullish triggers. The cryptocurrency's volatility and lack of correlation with traditional assets make it vulnerable to market sentiment shifts, currently leaning towards a bearish outlook."
+  "btc_sentiment_score": 0.0,
+  "btc_impact_weight": 0.0,
+  "xau_sentiment_score": 0.0,
+  "xau_impact_weight": 0.0,
+  "risk_multiplier": 1.0,
+  "key_findings": "Groq query failed: 429 Client Error: Too Many Requests for url: https://api.groq.com/openai/v1/chat/completions"
 }

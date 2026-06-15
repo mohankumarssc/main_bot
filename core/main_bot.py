@@ -303,8 +303,49 @@ class TradingDatabase:
         self.db_file = db_file
         self._init_db()
 
+    def _get_connection(self):
+        """Helper to get a connection with WAL mode and timeout retry safety."""
+        import contextlib
+        import time
+        
+        @contextlib.contextmanager
+        def _connection_context():
+            max_retries = 5
+            conn = None
+            for attempt in range(max_retries):
+                try:
+                    # Set a longer timeout (30 seconds) to wait for lock resolution
+                    conn = sqlite3.connect(self.db_file, timeout=30.0)
+                    # Enable WAL (Write-Ahead Logging) for concurrent reads/writes
+                    conn.execute("PRAGMA journal_mode=WAL")
+                    conn.execute("PRAGMA synchronous=NORMAL")
+                    yield conn
+                    conn.commit()  # commit changes if no exceptions occurred
+                    break
+                except sqlite3.OperationalError as e:
+                    if conn:
+                        try: conn.rollback()
+                        except: pass
+                    if "locked" in str(e).lower() and attempt < max_retries - 1:
+                        if conn:
+                            try: conn.close()
+                            except: pass
+                        time.sleep(0.1 * (attempt + 1))
+                        continue
+                    raise
+                except Exception:
+                    if conn:
+                        try: conn.rollback()
+                        except: pass
+                    raise
+                finally:
+                    if conn:
+                        try: conn.close()
+                        except: pass
+        return _connection_context()
+
     def _init_db(self):
-        with sqlite3.connect(self.db_file) as conn:
+        with self._get_connection() as conn:
             c = conn.cursor()
             c.execute('''
                 CREATE TABLE IF NOT EXISTS trades (
@@ -339,11 +380,10 @@ class TradingDatabase:
                     duration INTEGER
                 )
             ''')
-            conn.commit()
             logger.info("✅ Database schema checked and ready")
 
     def save_trade(self, trade: TradeRecord):
-        with sqlite3.connect(self.db_file) as conn:
+        with self._get_connection() as conn:
             c = conn.cursor()
             c.execute('''
                 INSERT INTO trades (
@@ -365,10 +405,9 @@ class TradingDatabase:
                 trade.volume_profile, trade.price_momentum,
                 trade.result, trade.profit, trade.duration
             ))
-            conn.commit()
 
     def get_all_trades(self) -> List[TradeRecord]:
-        with sqlite3.connect(self.db_file) as conn:
+        with self._get_connection() as conn:
             c = conn.cursor()
             c.execute('SELECT * FROM trades ORDER BY id')
             rows = c.fetchall()
@@ -411,22 +450,20 @@ class TradingDatabase:
             return trades
 
     def delete_trades_in_range(self, start_date: str, end_date: str):
-        with sqlite3.connect(self.db_file) as conn:
+        with self._get_connection() as conn:
             c = conn.cursor()
             c.execute('''
                 DELETE FROM trades WHERE timestamp >= ? AND timestamp <= ?
             ''', (start_date, end_date))
             deleted = c.rowcount
-            conn.commit()
         logger.info(f"Deleted {deleted} trades from {start_date} to {end_date}")
         return deleted
 
     def delete_all_trades(self):
-        with sqlite3.connect(self.db_file) as conn:
+        with self._get_connection() as conn:
             c = conn.cursor()
             c.execute('DELETE FROM trades')
             deleted = c.rowcount
-            conn.commit()
         logger.info(f"Deleted all ({deleted}) trades")
         return deleted
 
@@ -835,12 +872,13 @@ class SmartTradingBot:
 
 
     def load_live_strategies(self):
-        """Load the dynamically generated strategies and Groq regime/risk router choices."""
+        """Load the dynamically generated strategies and Groq regime/risk router choices using tiered routing and risk fallback."""
         router_config_path = PATHS.get("optimized_config")
         strategy_config_path = PATHS.get("optimized_config")
         
-        active_regime = "RANGE"
-        active_risk = "LOW_RISK"
+        global_regime = "RANGE"
+        global_risk = "LOW_RISK"
+        symbol_route = {}
         
         # Load active regime and risk selections from the Router's configuration
         if os.path.exists(router_config_path):
@@ -848,8 +886,8 @@ class SmartTradingBot:
                 with open(router_config_path, "r", encoding="utf-8") as f:
                     router_config = json.load(f)
                 symbol_route = router_config.get(self.SYMBOL, {})
-                active_regime = symbol_route.get("gemini_regime", "RANGE")
-                active_risk = symbol_route.get("gemini_risk_level", "LOW_RISK")
+                global_regime = symbol_route.get("gemini_regime", "RANGE")
+                global_risk = symbol_route.get("gemini_risk_level", "LOW_RISK")
             except Exception as e:
                 logger.error(f"Error loading regime route from {router_config_path}: {e}")
         else:
@@ -857,7 +895,7 @@ class SmartTradingBot:
             
         if not os.path.exists(strategy_config_path):
             logger.warning(f"Strategy template catalog not found at {strategy_config_path}. Dynamic strategy matrix is empty.")
-            return None, active_regime, active_risk
+            return None, global_regime, global_risk
             
         try:
             with open(strategy_config_path, "r", encoding="utf-8") as f:
@@ -867,39 +905,67 @@ class SmartTradingBot:
             symbol_config = config.get(self.SYMBOL, {})
             if not symbol_config:
                 logger.warning(f"No strategy configs found in {strategy_config_path} for symbol {self.SYMBOL}")
-                return None, active_regime, active_risk
+                return None, global_regime, global_risk
                 
-            # Normalize risk level strings to match the strategy catalog structure (e.g. LOW_RISK, MEDIUM_RISK)
-            risk_key = "LOW_RISK"
-            if "LOW" in active_risk.upper():
-                risk_key = "LOW_RISK"
-            elif "MEDIUM" in active_risk.upper() or "MID" in active_risk.upper():
-                risk_key = "MEDIUM_RISK"
-            elif "HIGH" in active_risk.upper():
-                risk_key = "HIGH_RISK"
-                
-            # Collect strategies under this symbol matching active regime & risk level (with fallback)
             active_strategies = []
+            
             for style, style_group in symbol_config.items():
                 if isinstance(style_group, dict):
-                    # Determine risk level to load (fallback to LOW_RISK if target not found)
-                    target_risk = risk_key
-                    if target_risk not in style_group:
-                        target_risk = "LOW_RISK"
+                    # 1. Determine Tier name from style
+                    tier_name = "SWING"
+                    if style == "SCALPING":
+                        tier_name = "SCALPING"
+                    elif style == "DAY_TRADING":
+                        tier_name = "DAY_TRADING"
                         
+                    # 2. Get Tier-specific regime and risk level (fallback to global if not present)
+                    active_regime = symbol_route.get(f"{tier_name}_regime", global_regime)
+                    active_risk = symbol_route.get(f"{tier_name}_risk", global_risk)
+                    
+                    # Normalize risk level strings
+                    risk_key = "LOW_RISK"
+                    if "LOW" in active_risk.upper():
+                        risk_key = "LOW_RISK"
+                    elif "MEDIUM" in active_risk.upper() or "MID" in active_risk.upper():
+                        risk_key = "MEDIUM_RISK"
+                    elif "HIGH" in active_risk.upper():
+                        risk_key = "HIGH_RISK"
+                        
+                    # 3. Find matching strategies under the selected risk key
+                    matched_for_style = []
+                    target_risk = risk_key
+                    
+                    # Try primary target risk
                     risk_group = style_group.get(target_risk, {})
                     if isinstance(risk_group, dict):
                         for regime_key, strategy in risk_group.items():
-                            # Filter by regime: the regime_key (e.g. RANGE_LOW_VOL) must contain the active_regime (e.g. RANGE)
                             if active_regime.upper() in regime_key.upper():
                                 if isinstance(strategy, dict) and "rule_name" in strategy:
-                                    active_strategies.append(strategy)
-                        
-            logger.info(f"Loaded active strategy configs matching Regime={active_regime} Risk={risk_key} (fallback applied) for {self.SYMBOL} | Found {len(active_strategies)} strategies.")
-            return active_strategies, active_regime, risk_key
+                                    matched_for_style.append(strategy)
+                                    
+                    # Fallback to LOW_RISK if target_risk was not LOW_RISK and no matched strategies were found
+                    if not matched_for_style and target_risk != "LOW_RISK" and "LOW_RISK" in style_group:
+                        logger.info(f"[{self.SYMBOL}] Style {style} has no {target_risk} strategies for regime {active_regime}. Falling back to LOW_RISK.")
+                        risk_group = style_group.get("LOW_RISK", {})
+                        if isinstance(risk_group, dict):
+                            for regime_key, strategy in risk_group.items():
+                                if active_regime.upper() in regime_key.upper():
+                                    if isinstance(strategy, dict) and "rule_name" in strategy:
+                                        matched_for_style.append(strategy)
+                                        
+                    active_strategies.extend(matched_for_style)
+                    
+            logger.info(f"Loaded active strategy configs matching Tiered Regimes and Risks for {self.SYMBOL} | Found {len(active_strategies)} strategies.")
+            # Map global_risk for return compatibility
+            global_risk_key = "LOW_RISK"
+            if "MEDIUM" in global_risk.upper() or "MID" in global_risk.upper():
+                global_risk_key = "MEDIUM_RISK"
+            elif "HIGH" in global_risk.upper():
+                global_risk_key = "HIGH_RISK"
+            return active_strategies, global_regime, global_risk_key
         except Exception as e:
             logger.error(f"Error loading live strategies from JSON: {e}")
-            return None, active_regime, active_risk
+            return None, global_regime, global_risk
 
     def get_recent_data(self, timeframe):
         # 1. Try to fetch live streaming data from MT5 first
@@ -995,7 +1061,7 @@ class SmartTradingBot:
         low_close_prev = np.abs(df['low'] - df['close'].shift())
         tr = pd.concat([high_low, high_close_prev, low_close_prev], axis=1).max(axis=1)
         atr = tr.ewm(alpha=1/period, min_periods=period).mean()
-        return atr.fillna(method='backfill')
+        return atr.bfill()
 
     def is_market_trending(self, df, atr_period=14, atr_ma_period=50):
         if len(df) < atr_ma_period:
@@ -1174,12 +1240,6 @@ class SmartTradingBot:
             logger.info("🚫 Sunday Trade Protection Active. Blocking new entries to safeguard capital.")
             return None
 
-        # --- Geopolitical/Macro News Sentiment Filters (disabled per user preference) ---
-        btc_sentiment_score = 0.0
-        btc_impact_weight = 0.0
-        xau_sentiment_score = 0.0
-        xau_impact_weight = 0.0
-
         # 1. Load active strategies matching the current routed regime and risk level
         active_strategies, active_regime, active_risk = self.load_live_strategies()
         if not active_strategies:
@@ -1197,17 +1257,6 @@ class SmartTradingBot:
             
             logger.info(f"Checking strategy: {rule_name} | TF: {timeframe} | Dir: {direction}")
 
-            # Calculate alignment and opposition strength
-            sentiment_score = btc_sentiment_score if self.symbol == "BTCUSD" else xau_sentiment_score
-            impact_weight = btc_impact_weight if self.symbol == "BTCUSD" else xau_impact_weight
-            
-            if direction == "LONG":
-                alignment_score = sentiment_score
-            else:
-                alignment_score = -sentiment_score
-                
-            opposition_strength = abs(alignment_score) * impact_weight
-            
             # Fetch latest data for this specific strategy timeframe
             df = self.get_recent_data(timeframe)
             if df is None or len(df) < 50:
@@ -1473,10 +1522,6 @@ class SmartTradingBot:
             logger.info("🚫 Sunday Trade Protection Active (custom strategies).")
             return None
 
-        # --- Geopolitical/Macro News Sentiment Filters (disabled per user preference) ---
-        sentiment_score = 0.0
-        impact_weight = 0.0
-
         # Get account equity from MT5
         account_info = mt5.account_info()
         equity = account_info.equity if account_info else 1000.0
@@ -1578,15 +1623,30 @@ class SmartTradingBot:
                 news_multiplier=news_multiplier
             )
 
-            # Apply Phase 5 Friction-Surviving Portfolio Weights
-            PORTFOLIO_WEIGHTS = {
+            # Apply Phase 5 Friction-Surviving Portfolio Weights (dynamically loaded)
+            portfolio_weights = {
                 "Precision Price Action (PPA)": 0.670,
-                "NY Range Strategy": 0.106,
-                "MTF Trend Strategy": 0.007,
-                "Mastering Gold Strategy": 0.117,
-                "London Continuation": 0.100
+                "Mechanical 4H NY Range": 0.106,
+                "MTF Crypto Trend": 0.007,
+                "Mastering Gold: Three Pillar": 0.117,
+                "London Continuation": 0.100,
+                "AMT Model 2 (Mean-Reverting)": 0.05
             }
-            weight = PORTFOLIO_WEIGHTS.get(strategy.name, 0.0)
+            config_path = PATHS.get("optimized_config")
+            if os.path.exists(config_path):
+                try:
+                    with open(config_path, "r", encoding="utf-8") as f:
+                        cfg = json.load(f)
+                    sym_weights = cfg.get(self.SYMBOL, {}).get("custom_portfolio_weights", {})
+                    global_weights = cfg.get("custom_portfolio_weights", {})
+                    if sym_weights:
+                        portfolio_weights = sym_weights
+                    elif global_weights:
+                        portfolio_weights = global_weights
+                except Exception as e:
+                    logger.error(f"Error loading custom portfolio weights from JSON: {e}")
+
+            weight = portfolio_weights.get(strategy.name, 0.0)
             
             if weight == 0.0:
                 logger.warning(f"Skipping strategy {strategy.name}: Weight is 0% (quarantined or unknown).")

@@ -731,7 +731,7 @@ class SmartTradingBot:
         low_close_prev = np.abs(df['low'] - df['close'].shift())
         tr = pd.concat([high_low, high_close_prev, low_close_prev], axis=1).max(axis=1)
         atr = tr.ewm(alpha=1/period, min_periods=period).mean()
-        return atr.fillna(method='backfill')
+        return atr.bfill()
 
     def is_market_trending(self, df, atr_period=14, atr_ma_period=50):
         if len(df) < atr_ma_period:

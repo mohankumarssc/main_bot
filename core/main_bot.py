@@ -1497,7 +1497,8 @@ class SmartTradingBot:
             if trade_signal is None:
                 continue
 
-            logger.info(f"🎯 CUSTOM STRATEGY MATCH: {strategy.name} → {trade_signal.signal} on {trade_signal.timeframe} via {trade_signal.rule_name}")
+            direction = trade_signal.signal
+            logger.info(f"🎯 CUSTOM STRATEGY MATCH: {strategy.name} → {direction} on {trade_signal.timeframe} via {trade_signal.rule_name}")
 
             # --- Cooldown guardrail ---
             rule_name = trade_signal.rule_name

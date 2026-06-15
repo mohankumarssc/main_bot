@@ -968,6 +968,14 @@ class SmartTradingBot:
             return None, global_regime, global_risk
 
     def get_recent_data(self, timeframe):
+        tf_key = timeframe.upper()
+        # Initialize temp cache if not present (e.g. if called outside run_iteration)
+        if not hasattr(self, 'temp_data_cache'):
+            self.temp_data_cache = {}
+            
+        if tf_key in self.temp_data_cache:
+            return self.temp_data_cache[tf_key].copy()
+
         # 1. Try to fetch live streaming data from MT5 first
         try:
             if mt5.initialize() and mt5.login(login=ACCOUNT, password=PASSWORD, server=SERVER):
@@ -994,7 +1002,9 @@ class SmartTradingBot:
                         required = ['time', 'open', 'high', 'low', 'close', 'volume']
                         if all(col in df.columns for col in required):
                             logger.info(f"⚡ Successfully fetched {len(df)} live streaming {timeframe} bars from MT5 for {self.SYMBOL}")
-                            return df[required].reset_index(drop=True)
+                            df_to_return = df[required].reset_index(drop=True)
+                            self.temp_data_cache[tf_key] = df_to_return
+                            return df_to_return.copy()
         except Exception as e:
             logger.warning(f"Failed to fetch live MT5 data for {self.SYMBOL} ({timeframe}): {e}. Falling back to historical CSVs.")
 
@@ -1039,7 +1049,9 @@ class SmartTradingBot:
             
             df = df.dropna(subset=["time", "open", "high", "low", "close"]).sort_values("time")
             logger.info(f"📂 Loaded {len(df.tail(250))} fallback historical {timeframe} bars from CSV for {self.SYMBOL}")
-            return df.tail(250).reset_index(drop=True)
+            df_to_return = df.tail(250).reset_index(drop=True)
+            self.temp_data_cache[tf_key] = df_to_return
+            return df_to_return.copy()
         except Exception as e:
             logger.error(f"Error loading local historical data from {csv_path}: {e}")
             return None
@@ -1860,6 +1872,7 @@ class SmartTradingBot:
 
     def run_iteration(self):
         logger.info(f"🔄 Starting trading iteration for symbol {self.SYMBOL}...")
+        self.temp_data_cache = {}
         
         # Update geopolitical news sentiment disabled per user preference
         pass

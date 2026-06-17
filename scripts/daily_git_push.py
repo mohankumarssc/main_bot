@@ -319,7 +319,7 @@ def main():
     log.info("══════════════════════════════════════════")
 
     # Also print to stdout so Task Scheduler can capture it
-    print(f"[daily_git_push] ✅ Pushed {len(all_files)} file(s) on {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    print(f"[daily_git_push] OK — Pushed {len(all_files)} file(s) on {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
 
 
 if __name__ == "__main__":

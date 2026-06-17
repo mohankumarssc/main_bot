@@ -55,7 +55,6 @@ from typing import List, Optional
 import sqlite3
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.preprocessing import StandardScaler
-import yfinance as yf
 import datetime
 import lightgbm as lgb
 
@@ -67,6 +66,11 @@ logger = logging.getLogger(__name__)
 if sys.stdout.encoding and sys.stdout.encoding.lower() != 'utf-8':
     try:
         sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    except Exception:
+        pass
+if sys.stderr.encoding and sys.stderr.encoding.lower() != 'utf-8':
+    try:
+        sys.stderr.reconfigure(encoding='utf-8', errors='replace')
     except Exception:
         pass
 
@@ -1849,11 +1853,28 @@ class SmartTradingBot:
                         logger.info(f"Trailing SL updated for ticket {pos.ticket}")
 
     def modify_trade_sl(self, ticket, new_sl):
+        # Prevent MT5 10025 'No changes' error by comparing rounded values
+        positions = mt5.positions_get(ticket=ticket)
+        digits = 5
+        current_tp = 0.0
+        if positions and len(positions) > 0:
+            pos = positions[0]
+            symbol_info = mt5.symbol_info(pos.symbol)
+            if symbol_info:
+                digits = symbol_info.digits
+            rounded_new = round(new_sl, digits)
+            rounded_current = round(pos.sl, digits) if pos.sl > 0 else 0.0
+            current_tp = round(pos.tp, digits) if pos.tp > 0 else 0.0
+            if rounded_new == rounded_current:
+                return
+        else:
+            rounded_new = round(new_sl, 5)
+
         request = {
             "action": mt5.TRADE_ACTION_SLTP,
             "position": ticket,
-            "sl": round(new_sl, 5),
-            "tp": 0.0,
+            "sl": rounded_new,
+            "tp": current_tp,
             "magic": MAGIC_NUMBER,
             "type_filling": mt5.ORDER_FILLING_IOC,
         }

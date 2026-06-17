@@ -13,6 +13,18 @@ from pathlib import Path
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - [WATCHDOG-HEALER] - %(levelname)s - %(message)s')
 logger = logging.getLogger("WatchdogHealer")
 
+# Fix Windows console encoding for emoji log messages and standard outputs
+if sys.stdout.encoding and sys.stdout.encoding.lower() != 'utf-8':
+    try:
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    except Exception:
+        pass
+if sys.stderr.encoding and sys.stderr.encoding.lower() != 'utf-8':
+    try:
+        sys.stderr.reconfigure(encoding='utf-8', errors='replace')
+    except Exception:
+        pass
+
 PROJECT_ROOT = Path(__file__).parent.parent.resolve()
 HEALING_LOG = PROJECT_ROOT / "logs" / "healing_log.txt"
 VENV_PYTHON = PROJECT_ROOT / "venv" / "Scripts" / "python.exe"
@@ -36,30 +48,30 @@ class WatchdogHealer:
 
     def auto_push_to_github(self):
         """Pushes working changes to GitHub using the existing github_agent.py."""
-        logger.info("🚀 Bot stabilized. Triggering automated push to GitHub...")
+        logger.info("[PUSH] Bot stabilized. Triggering automated push to GitHub...")
         self.write_healing_log("GITHUB-PUSH", "Running github_agent.py to commit and push working patches.")
         try:
             # We run python scripts/github_agent.py --yes
             cmd = [str(VENV_PYTHON), str(GITHUB_AGENT), "--yes"]
             res = subprocess.run(cmd, capture_output=True, text=True)
             if res.returncode == 0:
-                logger.info("🚀 GitHub push completed successfully.")
+                logger.info("[PUSH] GitHub push completed successfully.")
                 self.write_healing_log("GITHUB-PUSH", "Success: Working patches pushed to remote repository.")
             else:
-                logger.warning(f"⚠️ GitHub push exited with code {res.returncode}: {res.stderr}")
+                logger.warning(f"[WARNING] GitHub push exited with code {res.returncode}: {res.stderr}")
                 self.write_healing_log("GITHUB-PUSH", f"Warning: Push failed. Exit code {res.returncode}. Output: {res.stderr}")
         except Exception as e:
-            logger.error(f"❌ Failed to execute GitHub push: {e}")
+            logger.error(f"[ERROR] Failed to execute GitHub push: {e}")
             self.write_healing_log("GITHUB-PUSH", f"Error: Failed to execute push command: {e}")
 
     def analyze_crash_logs(self, error_output: str):
         """Inspects crash stack trace and triggers corresponding recovery agent."""
-        logger.info("🕵️ Analyzing stack trace for recovery options...")
+        logger.info("[WATCHDOG] Analyzing stack trace for recovery options...")
         self.write_healing_log("CRASH-DETECTED", "Analyzing crash traceback.")
 
         # 1. Check for Missing Dependencies
         if "ModuleNotFoundError" in error_output or "ImportError" in error_output:
-            logger.info("🚨 Crash caused by missing package/dependency. Invoking Environment Doctor...")
+            logger.info("[HEALING] Crash caused by missing package/dependency. Invoking Environment Doctor...")
             self.write_healing_log("HEALING-TRIGGERED", "Invoking Environment Doctor to install dependencies.")
             try:
                 from agents.environment_doctor import EnvironmentDoctor
@@ -72,7 +84,7 @@ class WatchdogHealer:
 
         # 2. Check for Syntax or Deprecation Bugs
         if "SyntaxError" in error_output or "AttributeError" in error_output or "ValueError" in error_output or "fillna" in error_output:
-            logger.info("🚨 Crash caused by syntax, attribute, or deprecation error. Invoking Code Debugger...")
+            logger.info("[HEALING] Crash caused by syntax, attribute, or deprecation error. Invoking Code Debugger...")
             self.write_healing_log("HEALING-TRIGGERED", "Invoking Code Debugger to fix codebase.")
             try:
                 from agents.code_debugger import CodeDebugger
@@ -83,42 +95,75 @@ class WatchdogHealer:
                 subprocess.run([str(VENV_PYTHON), "-m", "agents.code_debugger"])
             return True
 
-        logger.warning("⚠️ No specific auto-healing rule matched the crash trace.")
+        logger.warning("[WARNING] No specific auto-healing rule matched the crash trace.")
         self.write_healing_log("UNRESOLVED-CRASH", "Traceback did not match any auto-healing rules.")
         return False
 
     def monitor_and_run(self):
         """Continuously spawns, monitors, and auto-heals the trading bot executable."""
-        logger.info(f"🐕 Starting Watchdog Healer. Monitoring script: {MAIN_BOT_SCRIPT}")
+        logger.info(f"[WATCHDOG] Starting Watchdog Healer. Monitoring script: {MAIN_BOT_SCRIPT}")
         self.write_healing_log("WATCHDOG-START", "Initialized trading bot monitoring loop.")
 
+        # Clean up any existing main_bot.py processes to avoid port/execution conflicts
+        try:
+            import psutil
+            current_pid = os.getpid()
+            for proc in psutil.process_iter(['pid', 'name', 'cmdline']):
+                try:
+                    cmd = proc.info['cmdline']
+                    if cmd and any("main_bot.py" in part for part in cmd) and proc.info['pid'] != current_pid:
+                        logger.info(f"[WATCHDOG] Found existing main_bot.py process (PID {proc.info['pid']}). Terminating it...")
+                        proc.terminate()
+                        proc.wait(timeout=5)
+                except Exception:
+                    pass
+        except Exception as e:
+            logger.warning(f"[WARNING] Failed to clean up existing processes: {e}")
+
         consecutive_crashes = 0
+        stdout_log = PROJECT_ROOT / "logs" / "trading.log"
+        stderr_log = PROJECT_ROOT / "logs" / "trading_stderr.log"
         
         while True:
-            logger.info("🔄 Launching trading bot engine...")
+            logger.info("[WATCHDOG] Launching trading bot engine...")
             
             # Start process
             start_time = time.time()
-            process = subprocess.Popen(
-                [str(VENV_PYTHON), str(MAIN_BOT_SCRIPT)],
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                text=True
-            )
-
-            # Wait for completion or monitor output
-            stdout, stderr = process.communicate()
-            exit_code = process.returncode
+            try:
+                with open(stdout_log, "a", encoding="utf-8") as out_f, open(stderr_log, "w", encoding="utf-8") as err_f:
+                    # Run main_bot.py with "-u" for unbuffered output to ensure real-time log writes
+                    process = subprocess.Popen(
+                        [str(VENV_PYTHON), "-u", str(MAIN_BOT_SCRIPT), "--symbol", "BOTH", "--mode", "continuous"],
+                        stdout=out_f,
+                        stderr=err_f,
+                        text=True
+                    )
+                # Wait for completion
+                exit_code = process.wait()
+            except Exception as e:
+                logger.error(f"[ERROR] Failed to start/wait for bot process: {e}")
+                exit_code = -1
+                
             run_duration = time.time() - start_time
 
+            # Read stderr log
+            stderr = ""
+            if stderr_log.exists():
+                try:
+                    with open(stderr_log, "r", encoding="utf-8", errors="replace") as f:
+                        stderr = f.read()
+                except Exception as e:
+                    logger.error(f"[ERROR] Error reading stderr log: {e}")
+
             if exit_code == 0:
-                logger.info("✅ Bot run exited cleanly.")
+                logger.info("[OK] Bot run exited cleanly.")
                 self.write_healing_log("BOT-EXIT", "Clean exit with code 0.")
                 consecutive_crashes = 0
                 time.sleep(30)  # Wait before restart
             else:
-                logger.error(f"❌ Trading bot crashed! Exit code: {exit_code}")
-                logger.error(f"Traceback:\n{stderr}")
+                logger.error(f"[ERROR] Trading bot crashed! Exit code: {exit_code}")
+                if stderr:
+                    logger.error(f"Traceback:\n{stderr}")
                 
                 # Try healing the crash
                 fixed = self.analyze_crash_logs(stderr)
@@ -131,7 +176,7 @@ class WatchdogHealer:
 
                 # Exponential backoff on persistent crashes to avoid CPU thrashing
                 delay = min(300, 5 * (2 ** consecutive_crashes))
-                logger.info(f"⏳ Sleeping for {delay} seconds before restarting...")
+                logger.info(f"[WAIT] Sleeping for {delay} seconds before restarting...")
                 time.sleep(delay)
 
 if __name__ == "__main__":

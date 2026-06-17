@@ -177,7 +177,7 @@ def build_ag_data(main_path: str, h4_path: str = None, dxy_path: str = None) -> 
     bear_fvg = l_c1 > h_c3
     vol_spurt = df['v'] > df['vol_ma20']
     atr_c1 = df['atr'].shift(2)
-    is_base = (h_c1 - l_c1) <= (1.5 * atr_c1.fillna(method='bfill'))
+    is_base = (h_c1 - l_c1) <= (1.5 * atr_c1.bfill())
     
     df['zone_bull'] = bull_fvg & vol_spurt & is_base
     df['zone_bear'] = bear_fvg & vol_spurt & is_base

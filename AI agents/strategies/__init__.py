@@ -46,5 +46,11 @@ def get_all_strategies() -> List[BaseStrategy]:
     except Exception as e:
         logger.error(f"Failed to load London Continuation strategy: {e}")
 
+    try:
+        from strategies.amt_model2_strategy import AMTModel2Strategy
+        strategies.append(AMTModel2Strategy())
+    except Exception as e:
+        logger.error(f"Failed to load AMT Model 2 strategy: {e}")
+
     logger.info(f"📦 Loaded {len(strategies)} custom strategy plugins: {[s.name for s in strategies]}")
     return strategies

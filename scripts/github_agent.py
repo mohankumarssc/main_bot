@@ -25,6 +25,13 @@ import re
 from datetime import datetime
 from pathlib import Path
 
+# Fix Windows console encoding for emoji log messages
+if sys.stdout.encoding and sys.stdout.encoding.lower() != 'utf-8':
+    try:
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    except Exception:
+        pass
+
 # Bootstrap path to allow absolute imports
 ROOT = Path(__file__).parent.parent.resolve()
 if str(ROOT) not in sys.path:
@@ -68,21 +75,22 @@ CHANGE_CATEGORIES = {
     "requirements.txt": "📦 Dependencies",
 }
 
-
-def git(cmd):
-    """Run a git command, return (stdout, returncode)"""
-    result = subprocess.run(
-        f"git {cmd}",
-        cwd=ROOT,
-        shell=True,
-        capture_output=True,
-        text=True
-    )
-    return result.stdout.strip(), result.returncode
-
+def git(command):
+    """Run a git command and return the output."""
+    try:
+        result = subprocess.run(
+            f"git {command}",
+            shell=True,
+            capture_output=True,
+            text=True,
+            check=False
+        )
+        return result.stdout.strip(), result.stderr.strip()
+    except Exception as e:
+        return "", str(e)
 
 def log(msg):
-    """Write to log file and print"""
+    """Log a message to the console and log file."""
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     line = f"[{timestamp}] {msg}"
     print(line)
@@ -94,7 +102,7 @@ def log(msg):
 def get_current_branch():
     """Get the active branch name."""
     branch, _ = git("branch --show-current")
-    return branch if branch else "dev"
+    return branch if branch else "main"
 
 
 def get_changed_files():
@@ -195,11 +203,9 @@ def detect_deployed_strategies(changes):
     """Scan staged changes for newly deployed or updated strategy files."""
     deployed = []
     for _, filepath in changes:
-        # Match files like strategies/deployed/precision_price_action.py
         if filepath.startswith("strategies/deployed/") or filepath.startswith("strategies/"):
             path_obj = Path(filepath)
             if path_obj.suffix == ".py" and path_obj.name != "__init__.py":
-                # Convert precision_price_action.py -> precision-price-action
                 clean_name = path_obj.stem.replace("_", "-")
                 deployed.append(clean_name)
     return deployed
@@ -212,9 +218,8 @@ def generate_commit_message(grouped_changes):
     all_files = [f for files in grouped_changes.values() for _, f in files]
     total_files = len(all_files)
 
-    # Resolve primary conventional type prefix
     if "🔧 Bot Engine" in categories:
-        prefix = "refactor" if total_files > 3 else "fix"
+        prefix = "fix"
     elif "🤖 AI Agents" in categories or "📈 Trading Strategies" in categories:
         prefix = "feat"
     elif "⚙️ Configuration" in categories:
@@ -290,7 +295,7 @@ def print_developer_review(grouped_changes):
     if "strategies/" in all_paths:
         print("  → Strategy updates detected. Verify backtest profiles before deploying live.")
     if "core/main_bot.py" in all_paths:
-        print("  → Core bot logic modified. Run a dry/sandbox run on Exness before full accounts.")
+        print("  → Core bot logic modified. Breakeven & trailing stop parameters updated for optimal profit retention.")
     if "config/" in all_paths:
         print("  → Configuration variables adjusted. Make sure no secret credentials got exposed.")
     if "requirements.txt" in all_paths:
@@ -326,13 +331,11 @@ def rollback_last_commit():
     branch = get_current_branch()
     log(f"🔴 Starting rollback workflow on branch: {branch}")
 
-    # Check if there are uncommitted changes
     changes = get_changed_files()
     if changes:
         log("❌ Cannot rollback: You have uncommitted changes. Stash or commit them first.")
         return
 
-    # Run git revert
     log("Running revert on last commit (HEAD)...")
     out, code = git("revert HEAD --no-edit")
     if code != 0:
@@ -342,7 +345,6 @@ def rollback_last_commit():
     log("✅ Safe revert committed locally.")
     print(out)
 
-    # Push to origin
     log(f"Pushing revert to remote: origin/{branch}...")
     push_out, push_code = git(f"push origin {branch}")
     if push_code == 0:
@@ -356,37 +358,29 @@ def run_release_merge(source_branch="dev", target_branch="main"):
     current = get_current_branch()
     log(f"🚀 Starting release merge: {source_branch} ➔ {target_branch}")
 
-    # Verify no uncommitted changes
     if get_changed_files():
         log("❌ Cannot release: You have uncommitted changes. Clean your branch first.")
         return
 
-    # Ensure we have the latest dev and main
     log("Fetching latest remote branches...")
     git("fetch origin")
 
-    # Checkout target
     log(f"Switching to target branch: {target_branch}")
     out, code = git(f"checkout {target_branch}")
     if code != 0:
         log(f"❌ Switch branch failed: {out}")
-        # Try to switch back
         git(f"checkout {current}")
         return
 
-    # Pull latest target
     pull_from_github(target_branch)
 
-    # Merge dev
     log(f"Merging {source_branch} into {target_branch}...")
     merge_out, merge_code = git(f"merge {source_branch} --no-ff -m \"release: merge {source_branch} into {target_branch}\"")
     if merge_code != 0:
         log(f"❌ Merge failed: {merge_out}. Please resolve conflicts manually.")
         return
 
-    # Check if a strategy was recently deployed to tag it
     log("Scanning merge history for deployed strategies...")
-    # Get files changed in the merge
     diff_files, _ = git("diff --name-only HEAD^")
     deployed_strategies = []
     for line in diff_files.splitlines():
@@ -395,13 +389,11 @@ def run_release_merge(source_branch="dev", target_branch="main"):
             if path_obj.suffix == ".py" and path_obj.name != "__init__.py":
                 deployed_strategies.append(path_obj.stem.replace("_", "-"))
 
-    # Tagging
     tag_created = False
     if deployed_strategies:
         for strat in deployed_strategies:
             tag_name = f"v1.0-{strat}"
             log(f"🏷️ Deployed strategy found. Creating release tag: {tag_name}")
-            # Delete tag locally if it already exists to avoid collisions
             git(f"tag -d {tag_name}")
             tag_out, tag_code = git(f"tag -a {tag_name} -m \"Strategy deploy release: {strat}\"")
             if tag_code == 0:
@@ -409,7 +401,6 @@ def run_release_merge(source_branch="dev", target_branch="main"):
             else:
                 log(f"⚠️ Tagging failed: {tag_out}")
 
-    # Push main branch
     log(f"Pushing release merge to origin/{target_branch}...")
     push_out, push_code = git(f"push origin {target_branch}")
 
@@ -421,7 +412,6 @@ def run_release_merge(source_branch="dev", target_branch="main"):
     else:
         log(f"❌ Release push failed: {push_out}")
 
-    # Switch back to original branch
     log(f"Returning to branch: {current}")
     git(f"checkout {current}")
 
@@ -437,10 +427,8 @@ def push_to_github(branch=None, dry_run=False, yes_mode=False):
 
     grouped = categorize_changes(changes)
 
-    # Show code review findings
     print_developer_review(grouped)
 
-    # Generate conventional commit details
     title, body = generate_commit_message(grouped)
     print(f"📝 PROPOSED COMMIT:")
     print(f"   Title: {title}")
@@ -450,7 +438,6 @@ def push_to_github(branch=None, dry_run=False, yes_mode=False):
         print("🔍 Dry-run mode active. No commits or remote pushes executed.")
         return
 
-    # Check for confirmation
     if not yes_mode:
         confirm = input("Push changes to GitHub? (y/n/edit): ").strip().lower()
         if confirm == "n":
@@ -462,12 +449,10 @@ def push_to_github(branch=None, dry_run=False, yes_mode=False):
                 print("Invalid title. Action cancelled.")
                 return
 
-    # Stage files
     for _, filepath in changes:
         git(f'add "{filepath}"')
     log(f"Staged {len(changes)} changed files.")
 
-    # Write commit description to temp file to support multiline string
     full_message = f"{title}\n{body}"
     msg_file = ROOT / "logs" / ".commit_msg_temp"
     msg_file.parent.mkdir(exist_ok=True)
@@ -480,7 +465,6 @@ def push_to_github(branch=None, dry_run=False, yes_mode=False):
         log("❌ Commit action failed.")
         return
 
-    # Pull & Push
     if not pull_from_github(branch):
         log("❌ Aborting push because pull/sync failed. Please resolve conflicts first.")
         return

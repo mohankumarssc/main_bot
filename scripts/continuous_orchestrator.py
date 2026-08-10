@@ -99,7 +99,7 @@ class TeeLogger:
 
 
 # ── Progress tracking ────────────────────────────────────────────────────────
-_step_total   = 6   # Total agents per cycle
+_step_total   = 7   # Total agents per cycle (includes Diagnostics pre-flight)
 _step_current = 0   # Current step being run
 
 def progress_bar(step, total, label, status="...", elapsed=None):
@@ -188,9 +188,23 @@ def run_cycle(cycle_num):
     # Remember previous best strategies for comparison
     prev_best = load_best_strategies()
 
+    # -- Agent 0: Diagnostics Pre-Flight (runs EVERY cycle) --
+    from agents.diagnostics_agent import DiagnosticsAgent
+    def _run_diagnostics():
+        agent = DiagnosticsAgent()
+        agent.run_diagnostics()
+        return {"issues": len(agent.issues_found), "repairs": len(agent.repairs_made)}
+    diag_result = run_agent("Agent 0: Diagnostics Pre-Flight", _run_diagnostics, step=1)
+    if diag_result:
+        cycle_results["agents"]["diagnostics"] = (
+            f"OK ({diag_result.get('issues', 0)} issues, {diag_result.get('repairs', 0)} auto-repairs)"
+        )
+    else:
+        cycle_results["agents"]["diagnostics"] = "FAILED"
+
     # -- Agent 1: Data Feeder --
     from agents.data_feeder_agent import run as run_feeder
-    result_feeder = run_agent("Agent 1: Data Feeder & Quality Guard", run_feeder, step=1)
+    result_feeder = run_agent("Agent 1: Data Feeder & Quality Guard", run_feeder, step=2)
     cycle_results["agents"]["data_feeder"] = "OK" if result_feeder else "FAILED"
 
     # -- Check Walk-Forward Retraining Schedule (30-day Retrain Interval) --
@@ -211,13 +225,13 @@ def run_cycle(cycle_num):
     if retrain_needed:
         # -- Agent 2: Adaptive ML Strategy Miner --
         from agents.adaptive_miner_agent import run as run_miner
-        result_miner = run_agent("Agent 2: Strategy Miner (30-day retrain)", run_miner, step=2)
+        result_miner = run_agent("Agent 2: Strategy Miner (30-day retrain)", run_miner, step=3)
         rules_count = len(result_miner) if result_miner else 0
         cycle_results["agents"]["strategy_miner"] = f"OK ({rules_count} rules)"
 
         # -- Agent 3: Real-Time Risk & Signal Engine --
         from agents.risk_signal_agent import run as run_risk
-        config = run_agent("Agent 3: Risk & Signal Engine", run_risk, step=3)
+        config = run_agent("Agent 3: Risk & Signal Engine", run_risk, step=4)
 
         # Save timestamp
         try:
@@ -249,18 +263,18 @@ def run_cycle(cycle_num):
 
     # -- Agent 4: Auto-Healer & Failover --
     from agents.healer_agent import run as run_healer
-    run_agent("Agent 4: Healer & Failover", run_healer, step=4)
+    run_agent("Agent 4: Healer & Failover", run_healer, step=5)
     cycle_results["agents"]["healer"] = "OK"
 
     # -- Agent 5: Live Dashboard Visualizer --
     from agents.dashboard_agent import run as run_dashboard
-    run_agent("Agent 5: Dashboard Visualizer", run_dashboard, step=5)
+    run_agent("Agent 5: Dashboard Visualizer", run_dashboard, step=6)
     cycle_results["agents"]["visualizer"] = "OK"
 
     # -- Agent 6: Tiered Regime Router (dual-key failover, multi-timeframe) --
     try:
         from core.regime_router import run as run_router
-        router_result = run_agent("Agent 6: Tiered Regime Router", run_router, step=6)
+        router_result = run_agent("Agent 6: Tiered Regime Router", run_router, step=7)
         if router_result:
             evaluated = router_result.get('tiers_evaluated', [])
             skipped   = router_result.get('tiers_skipped', [])
@@ -297,6 +311,7 @@ def run_cycle(cycle_num):
     print(f"  {'AGENT':<38} {'STATUS'}")
     print(f"  {'-'*58}")
     agent_labels = {
+        "diagnostics":           "Agent 0  Diagnostics Pre-Flight",
         "data_feeder":           "Agent 1  Data Feeder",
         "strategy_miner":        "Agent 2  Strategy Miner",
         "risk_signal":           "Agent 3  Risk Engine",

@@ -145,8 +145,9 @@ DB_FILE = "trading_bot_data.db"
 MODEL_FILE = "trading_model.json"
 ACCOUNT_DATA_DIR = "account_data"
 GLOBAL_LEARNING_FILE = "global_learning_data.json"
-ATR_MULT_BREAK_EVEN = 0.5
-ATR_MULT_TRAIL = 1.0
+ATR_MULT_BREAK_EVEN = 1.2      # BUG FIX: was 0.5 — was triggering BE too early, causing 0.0 exits
+ATR_MULT_TRAIL = 2.0           # BUG FIX: was 1.0 — trail was too tight, hit on normal pullbacks
+BREAKEVEN_BUFFER_MULT = 0.1    # NEW: adds 0.1x ATR above entry as SL to cover spread/fees
 ATR_MULT_TP_MAX = 5.0
 PARTIAL_CLOSE_PCT = 0.4
 DAILY_PROFIT_LOCK_MULT = 0.5
@@ -1835,22 +1836,33 @@ class SmartTradingBot:
             breakeven_trigger = ATR_MULT_BREAK_EVEN * atr
             trailing_trigger = ATR_MULT_TRAIL * atr
             current_sl = pos.sl if pos.sl > 0 else None
+            # Spread buffer: ensures SL is above entry by at least spread+buffer so
+            # we don't exit at 0 profit or a loss after spread/fees are deducted
+            spread_buf = max(self.get_spread() * 1.5, atr * BREAKEVEN_BUFFER_MULT)
             if unrealized_move > breakeven_trigger:
-                new_sl = pos.price_open
+                # BUG FIX: was pos.price_open (exact entry) — no spread buffer
+                if pos.type == mt5.ORDER_TYPE_BUY:
+                    new_sl = pos.price_open + spread_buf
+                else:
+                    new_sl = pos.price_open - spread_buf
                 if current_sl is None or (pos.type == mt5.ORDER_TYPE_BUY and new_sl > current_sl) or (pos.type == mt5.ORDER_TYPE_SELL and new_sl < current_sl):
                     self.modify_trade_sl(pos.ticket, new_sl)
-                    logger.info(f"Moved SL to break-even for ticket {pos.ticket}")
+                    logger.info(f"Moved SL to break-even (+buffer) for ticket {pos.ticket}")
             if unrealized_move > trailing_trigger:
                 if pos.type == mt5.ORDER_TYPE_BUY:
-                    new_sl = current_price - (ATR_MULT_TRAIL * atr)
+                    raw_sl = current_price - (ATR_MULT_TRAIL * atr)
+                    # BUG FIX: clamp — trailing SL must never go below breakeven price
+                    new_sl = max(raw_sl, pos.price_open + spread_buf)
                     if current_sl is None or new_sl > current_sl:
                         self.modify_trade_sl(pos.ticket, new_sl)
-                        logger.info(f"Trailing SL updated for ticket {pos.ticket}")
+                        logger.info(f"Trailing SL updated for ticket {pos.ticket} to {new_sl:.2f}")
                 else:
-                    new_sl = current_price + (ATR_MULT_TRAIL * atr)
+                    raw_sl = current_price + (ATR_MULT_TRAIL * atr)
+                    # BUG FIX: clamp — trailing SL must never go above breakeven price
+                    new_sl = min(raw_sl, pos.price_open - spread_buf)
                     if current_sl is None or new_sl < current_sl:
                         self.modify_trade_sl(pos.ticket, new_sl)
-                        logger.info(f"Trailing SL updated for ticket {pos.ticket}")
+                        logger.info(f"Trailing SL updated for ticket {pos.ticket} to {new_sl:.2f}")
 
     def modify_trade_sl(self, ticket, new_sl):
         # Prevent MT5 10025 'No changes' error by comparing rounded values

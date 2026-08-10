@@ -1,5 +1,6 @@
 import sys
 import os
+
 # Bootstrap import system to find the project root
 curr_path = os.path.abspath(__file__)
 project_root = None
@@ -16,12 +17,12 @@ if project_root not in sys.path:
     sys.path.insert(0, project_root)
 from config.paths import PATHS
 
-"""
-Diagnostics & Auto-Repair Agent
-=================================
-Automated diagnostic tool that scans files, databases, configurations, 
-and code patterns to identify bugs and database/data feeder issues.
-"""
+# Fix Windows console encoding for emoji log messages
+if sys.stdout.encoding and sys.stdout.encoding.lower() != 'utf-8':
+    try:
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    except Exception:
+        pass
 
 import os
 import re
@@ -36,6 +37,14 @@ HISTORICAL_DIR = PATHS["historical_data"]
 CONFIG_PATH = PATHS["optimized_config"]
 MAIN_BOT_PATH = os.path.join(project_root, "core", "main_bot.py")
 REPORT_PATH = os.path.join(project_root, "scratch", "diagnostics_report.md")
+
+# ── New: known-bad patterns for SL/BE constants (financial logic bugs) ──────
+SL_PARAM_CHECKS = {
+    "ATR_MULT_BREAK_EVEN": {"max_safe": 0.8, "recommended": 1.2,
+        "reason": "Value below 0.8x ATR triggers breakeven too early, causing 0.00-profit exits on normal pullbacks."},
+    "ATR_MULT_TRAIL":      {"max_safe": 1.2, "recommended": 2.0,
+        "reason": "Value below 1.2x ATR places trailing SL too close to price; hit instantly on first retracement."},
+}
 
 class DiagnosticsAgent:
     def __init__(self):
@@ -58,6 +67,8 @@ class DiagnosticsAgent:
         self.check_database_schemas()
         self.check_indicator_calculation_compatibility()
         self.check_deprecated_code_patterns()
+        self.check_sl_management_constants()           # NEW — detects breakeven/trail parameter bugs
+        self.audit_trade_performance_patterns()        # NEW — detects profit-reversal patterns in live DB
         self.generate_report()
         print(f"✅ Diagnostics completed. Found {len(self.issues_found)} issues. Applied {len(self.repairs_made)} repairs.")
 
@@ -183,6 +194,114 @@ class DiagnosticsAgent:
         except Exception as e:
             self.log_issue("Diagnostics Code", f"Failed to run code patterns check: {e}", "WARNING")
 
+    # ─────────────────────────────────────────────────────────────────────────
+    # NEW: Check SL/Breakeven management constants in main_bot.py
+    # ─────────────────────────────────────────────────────────────────────────
+    def check_sl_management_constants(self):
+        """Reads ATR multiplier constants directly from main_bot.py source and
+        flags values that are known to cause profit-reversal / 0.0-profit exits."""
+        print("  - Auditing SL/breakeven management constants in main_bot.py...")
+        if not os.path.exists(MAIN_BOT_PATH):
+            return
+        try:
+            with open(MAIN_BOT_PATH, "r", encoding="utf-8") as f:
+                code = f.read()
+
+            for const_name, spec in SL_PARAM_CHECKS.items():
+                # Extract the numeric value assigned to this constant
+                match = re.search(rf"^{const_name}\s*=\s*([\d.]+)", code, re.MULTILINE)
+                if not match:
+                    self.log_issue(
+                        "SL Parameter",
+                        f"Constant '{const_name}' not found in main_bot.py.",
+                        "WARNING"
+                    )
+                    continue
+                current_val = float(match.group(1))
+                if current_val < spec["max_safe"]:
+                    # Auto-repair: replace the bad value with recommended
+                    old_line = match.group(0)
+                    new_line = old_line.replace(str(current_val), str(spec["recommended"]))
+                    code = code.replace(old_line, new_line, 1)
+                    self.log_issue(
+                        "SL Parameter (AUTO-FIXED)",
+                        f"{const_name} was {current_val} (unsafe, < {spec['max_safe']}). "
+                        f"Auto-corrected to {spec['recommended']}. Reason: {spec['reason']}",
+                        "CRITICAL"
+                    )
+                    self.log_repair(
+                        f"Auto-corrected {const_name}: {current_val} -> {spec['recommended']}"
+                    )
+
+            # Write corrected file back
+            if self.repairs_made:
+                with open(MAIN_BOT_PATH, "w", encoding="utf-8") as f:
+                    f.write(code)
+                print("  - SL constant auto-repair applied and saved to main_bot.py")
+
+        except Exception as e:
+            self.log_issue("SL Parameter Audit", f"Failed to audit SL constants: {e}", "WARNING")
+
+    # ─────────────────────────────────────────────────────────────────────────
+    # NEW: Audit live trade DB for profit-reversal patterns
+    # ─────────────────────────────────────────────────────────────────────────
+    def audit_trade_performance_patterns(self):
+        """Queries the live SQLite trade databases for statistical patterns
+        that reveal the breakeven/trailing-stop bugs:
+          - High percentage of trades closing at exactly 0 profit
+          - WIN rate is high but average profit-per-WIN is near zero
+          - LOSS rate spikes after trades were initially in profit
+        Reports these as CRITICAL issues with recommended constant changes.
+        """
+        print("  - Auditing live trade performance patterns (profit-reversal detection)...")
+
+        symbols = [("BTCUSD", PATHS.get("btc_db") or ""), ("XAUUSD", PATHS.get("xau_db") or "")]
+        for sym, db_path in symbols:
+            if not db_path or not os.path.exists(db_path):
+                continue
+            try:
+                conn = sqlite3.connect(db_path)
+                rows = conn.execute(
+                    "SELECT profit, result FROM trades WHERE result IN ('WIN','LOSS') ORDER BY timestamp DESC LIMIT 200"
+                ).fetchall()
+                conn.close()
+                if not rows:
+                    continue
+
+                total         = len(rows)
+                wins          = [r for r in rows if r[1] == "WIN"]
+                near_zero_wins = [r for r in wins if r[0] is not None and abs(r[0]) < 2.0]
+
+                win_rate       = len(wins) / total * 100
+                avg_win_profit = sum(r[0] for r in wins if r[0] is not None) / len(wins) if wins else 0
+                near_zero_pct  = len(near_zero_wins) / len(wins) * 100 if wins else 0
+
+                # Pattern 1: Many winning trades closing at near-zero profit (BE bug)
+                if near_zero_pct > 25:
+                    self.log_issue(
+                        f"Performance Pattern [{sym}]",
+                        f"{near_zero_pct:.0f}% of winning trades closed with profit < $2.00. "
+                        f"Root cause: ATR_MULT_BREAK_EVEN is too small — SL is moved to entry too "
+                        f"early and price normal pullback stops out at 0.0. "
+                        f"Recommended: Increase ATR_MULT_BREAK_EVEN to 1.2+.",
+                        "CRITICAL"
+                    )
+
+                # Pattern 2: High win rate but low average win (trail too tight)
+                if win_rate > 65 and avg_win_profit < 10.0 and total >= 30:
+                    self.log_issue(
+                        f"Performance Pattern [{sym}]",
+                        f"Win rate is high ({win_rate:.1f}%) but avg profit/WIN is only ${avg_win_profit:.2f}. "
+                        f"Root cause: ATR_MULT_TRAIL is too tight — trailing stop cuts winners short. "
+                        f"Recommended: Increase ATR_MULT_TRAIL to 2.0+.",
+                        "CRITICAL"
+                    )
+
+                print(f"    [{sym}] {total} trades | WR={win_rate:.1f}% | Avg WIN=${avg_win_profit:.2f} | Near-zero exits={near_zero_pct:.1f}%")
+
+            except Exception as e:
+                self.log_issue(f"Trade Audit [{sym}]", f"Could not query trade DB: {e}", "WARNING")
+
     def generate_report(self):
         report_md = f"""# Trading Bot Diagnostics Report
 *Generated on: {pd.Timestamp.now().isoformat()}*
@@ -223,7 +342,6 @@ python scratch/diagnostics_agent.py
 """
         with open(REPORT_PATH, "w", encoding="utf-8") as f:
             f.write(report_md)
-
 
 if __name__ == "__main__":
     agent = DiagnosticsAgent()

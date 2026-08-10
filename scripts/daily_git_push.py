@@ -34,6 +34,13 @@ from pathlib import Path
 SCRIPT_DIR   = Path(__file__).resolve().parent
 PROJECT_ROOT = SCRIPT_DIR.parent
 
+# Fix Windows console encoding for emoji log messages
+if sys.stdout.encoding and sys.stdout.encoding.lower() != 'utf-8':
+    try:
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    except Exception:
+        pass
+
 # ── Logging ───────────────────────────────────────────────────────────────────
 LOG_FILE = PROJECT_ROOT / "logs" / "daily_push.log"
 LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -109,7 +116,7 @@ def get_diff_summary() -> str:
 def fetch_bot_stats() -> dict:
     """Pull 24h trade stats from the SQLite databases."""
     stats = {}
-    cutoff = datetime.datetime.utcnow() - datetime.timedelta(hours=24)
+    cutoff = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=24)
 
     for sym in SYMBOLS:
         db_path = DB_DIR / f"trading_bot_data_{sym}.db"
@@ -226,7 +233,6 @@ def build_commit_message(changes: dict, diff_stat: str, status_log: Path = None)
         changes["deleted"] + changes["renamed"]
     )
 
-    # ── Title line ────────────────────────────────────────────────────────────
     total   = len(all_files)
     if status_log and all_files == [f"logs/{status_log.name}"]:
         title = f"📊 Daily status update — {today} ({weekday}) [bot running, no code changes]"
@@ -236,7 +242,6 @@ def build_commit_message(changes: dict, diff_stat: str, status_log: Path = None)
     else:
         title = f"🤖 Daily bot update — {today} ({weekday}) [{total} files]"
 
-    # ── Body: one bullet per file ─────────────────────────────────────────────
     sections = {}
     for path in all_files:
         emoji, label = categorise(path)
@@ -255,14 +260,12 @@ def build_commit_message(changes: dict, diff_stat: str, status_log: Path = None)
             body_lines.append(f"  • {action}: {p}")
         body_lines.append("")
 
-    # ── Diff stat block ───────────────────────────────────────────────────────
     if diff_stat:
         body_lines.append("📈 Change volume:")
-        for line in diff_stat.splitlines()[-6:]:   # last 6 lines of stat
+        for line in diff_stat.splitlines()[-6:]:
             body_lines.append(f"  {line.strip()}")
         body_lines.append("")
 
-    # ── Footer ────────────────────────────────────────────────────────────────
     body_lines += [
         "─────────────────────────────────────",
         "Project : AI Trading Bot (XAUUSD + BTCUSD)",
@@ -291,10 +294,8 @@ def main():
 
     status_log = None
     if not all_files:
-        # No real changes → write daily status log so we always have something
         log.info("No code changes detected — writing daily status log.")
         status_log = write_daily_status_log()
-        # Re-scan
         changes   = get_changed_files()
         all_files = changes["modified"] + changes["added"] + changes["deleted"] + changes["renamed"]
 
@@ -318,7 +319,6 @@ def main():
     log.info("Daily Git Push — DONE ✅")
     log.info("══════════════════════════════════════════")
 
-    # Also print to stdout so Task Scheduler can capture it
     print(f"[daily_git_push] OK — Pushed {len(all_files)} file(s) on {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
 
 

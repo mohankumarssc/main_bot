@@ -62,7 +62,7 @@ PUSH_BRANCH  = "main"
 # HELPERS
 # ─────────────────────────────────────────────────────────────────────────────
 
-def run_git(*args, capture=True) -> str:
+def run_git(*args, capture=True, raise_on_error=False) -> str:
     """Run a git command inside the project root. Returns stdout string."""
     cmd = ["git", "-C", str(PROJECT_ROOT)] + list(args)
     result = subprocess.run(
@@ -72,8 +72,11 @@ def run_git(*args, capture=True) -> str:
         encoding="utf-8",
         errors="replace",
     )
-    if result.returncode != 0 and result.stderr:
-        log.warning(f"git {' '.join(args)} stderr: {result.stderr.strip()}")
+    if result.returncode != 0:
+        msg = (result.stderr or result.stdout or "").strip()
+        log.warning(f"git {' '.join(args)} FAILED (rc={result.returncode}): {msg}")
+        if raise_on_error:
+            raise RuntimeError(f"git {' '.join(args)} failed: {msg}")
     return (result.stdout or "").strip()
 
 
@@ -141,11 +144,12 @@ def fetch_bot_stats() -> dict:
 
 def write_daily_status_log() -> Path:
     """
-    Write logs/daily_status_YYYY-MM-DD.md with real bot stats.
+    Write reports/daily_status/YYYY-MM-DD.md with real bot stats.
     Returns the path to the written file.
+    NOTE: Must be outside logs/ which is git-ignored.
     """
     today     = datetime.datetime.now().strftime("%Y-%m-%d")
-    log_path  = PROJECT_ROOT / "logs" / f"daily_status_{today}.md"
+    log_path  = PROJECT_ROOT / "reports" / "daily_status" / f"daily_status_{today}.md"
     stats     = fetch_bot_stats()
     now_local = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S IST")
 
@@ -310,11 +314,22 @@ def main():
     run_git("add", "-A")
 
     log.info("Committing...")
-    run_git("commit", "-m", message)
+    run_git("commit", "-m", message, raise_on_error=True)
+
+    log.info("Pulling latest from remote (rebase) to avoid ref-lock rejections...")
+    run_git("pull", "--rebase", "origin", PUSH_BRANCH)
 
     log.info(f"Pushing to origin/{PUSH_BRANCH}...")
-    push_out = run_git("push", "origin", PUSH_BRANCH)
-    log.info(f"Push result: {push_out or 'OK'}")
+    result = subprocess.run(
+        ["git", "-C", str(PROJECT_ROOT), "push", "origin", PUSH_BRANCH],
+        capture_output=True, text=True, encoding="utf-8", errors="replace"
+    )
+    if result.returncode != 0:
+        err = (result.stderr or result.stdout or "").strip()
+        log.error(f"❌ Push FAILED: {err}")
+        raise RuntimeError(f"Push failed: {err}")
+    else:
+        log.info(f"✅ Push succeeded: {(result.stdout or result.stderr or 'OK').strip()}")
 
     log.info("Daily Git Push — DONE ✅")
     log.info("══════════════════════════════════════════")

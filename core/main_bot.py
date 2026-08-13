@@ -190,6 +190,11 @@ class TradeRecord:
     result: Optional[str] = None
     profit: Optional[float] = None
     duration: Optional[int] = None
+    # ── Strategy attribution & ML features (Phase 1) ─────────────────────────
+    strategy_name: str = "UNKNOWN"
+    signal_confidence: float = 0.0   # R:R ratio at entry time
+    market_regime: str = "UNKNOWN"    # e.g. TREND / RANGE / VOLATILE
+    trading_session: str = "UNKNOWN"  # LONDON / NY / ASIAN / OFF
 
 class JSONDataManager:
     def __init__(self, account_number, data_dir=None):
@@ -382,9 +387,25 @@ class TradingDatabase:
                     price_momentum REAL DEFAULT 0.0,
                     result TEXT,
                     profit REAL,
-                    duration INTEGER
+                    duration INTEGER,
+                    strategy_name TEXT DEFAULT 'UNKNOWN',
+                    signal_confidence REAL DEFAULT 0.0,
+                    market_regime TEXT DEFAULT 'UNKNOWN',
+                    trading_session TEXT DEFAULT 'UNKNOWN'
                 )
             ''')
+            # Phase 1: Migrate existing DBs — add new columns if missing
+            for col, coltype, default in [
+                ("strategy_name",    "TEXT",  "'UNKNOWN'"),
+                ("signal_confidence","REAL",  "0.0"),
+                ("market_regime",    "TEXT",  "'UNKNOWN'"),
+                ("trading_session",  "TEXT",  "'UNKNOWN'"),
+            ]:
+                try:
+                    c.execute(f"ALTER TABLE trades ADD COLUMN {col} {coltype} DEFAULT {default}")
+                    logger.info(f"✅ DB migration: added column '{col}'")
+                except Exception:
+                    pass  # column already exists
             logger.info("✅ Database schema checked and ready")
 
     def save_trade(self, trade: TradeRecord):
@@ -398,8 +419,9 @@ class TradingDatabase:
                     swing_high, swing_low, rsi_divergence, atr_at_entry,
                     atr_at_exit, atr_multiplier_used, lookback_bars,
                     volatility_regime, market_session, volume_profile, price_momentum,
-                    result, profit, duration
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    result, profit, duration,
+                    strategy_name, signal_confidence, market_regime, trading_session
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ''', (
                 trade.timestamp, trade.signal, trade.entry_price, trade.stop_loss, trade.take_profit,
                 trade.lot_size, trade.ma_fast, trade.ma_slow, trade.rsi, trade.atr,
@@ -408,7 +430,11 @@ class TradingDatabase:
                 trade.atr_at_exit, trade.atr_multiplier_used, trade.lookback_bars,
                 trade.volatility_regime, trade.market_session,
                 trade.volume_profile, trade.price_momentum,
-                trade.result, trade.profit, trade.duration
+                trade.result, trade.profit, trade.duration,
+                getattr(trade, 'strategy_name', 'UNKNOWN'),
+                getattr(trade, 'signal_confidence', 0.0),
+                getattr(trade, 'market_regime', 'UNKNOWN'),
+                getattr(trade, 'trading_session', 'UNKNOWN'),
             ))
 
     def get_all_trades(self) -> List[TradeRecord]:
@@ -416,38 +442,48 @@ class TradingDatabase:
             c = conn.cursor()
             c.execute('SELECT * FROM trades ORDER BY id')
             rows = c.fetchall()
+            # Build column name → index map for forward-compatibility
+            col_names = [d[0] for d in c.description]
+            col_idx = {name: i for i, name in enumerate(col_names)}
             trades = []
             for r in rows:
+                def _get(col, default=None):
+                    i = col_idx.get(col)
+                    return r[i] if i is not None else default
                 try:
                     trade = TradeRecord(
-                        timestamp=r[1],
-                        signal=r[2],
-                        entry_price=r[3],
-                        stop_loss=r[4],
-                        take_profit=r[5],
-                        lot_size=r[6],
-                        ma_fast=r[7],
-                        ma_slow=r[8],
-                        rsi=r[9],
-                        atr=r[10],
-                        volatility=r[11],
-                        spread=r[12],
-                        hour_of_day=r[13],
-                        day_of_week=r[14],
-                        swing_high=r[15],
-                        swing_low=r[16],
-                        rsi_divergence=bool(r[17]),
-                        atr_at_entry=r[18],
-                        atr_at_exit=r[19],
-                        atr_multiplier_used=r[20],
-                        lookback_bars=r[21],
-                        volatility_regime=r[22],
-                        market_session=r[23],
-                        volume_profile=r[24],
-                        price_momentum=r[25],
-                        result=r[26],
-                        profit=r[27],
-                        duration=r[28]
+                        timestamp=_get('timestamp', ''),
+                        signal=_get('signal', ''),
+                        entry_price=_get('entry_price', 0.0),
+                        stop_loss=_get('stop_loss', 0.0),
+                        take_profit=_get('take_profit', 0.0),
+                        lot_size=_get('lot_size', 0.0),
+                        ma_fast=_get('ma_fast', 0.0),
+                        ma_slow=_get('ma_slow', 0.0),
+                        rsi=_get('rsi', 50.0),
+                        atr=_get('atr', 0.0),
+                        volatility=_get('volatility', 0.0),
+                        spread=_get('spread', 0.0),
+                        hour_of_day=_get('hour_of_day', 0),
+                        day_of_week=_get('day_of_week', 0),
+                        swing_high=_get('swing_high', 0.0),
+                        swing_low=_get('swing_low', 0.0),
+                        rsi_divergence=bool(_get('rsi_divergence', 0)),
+                        atr_at_entry=_get('atr_at_entry', 0.0),
+                        atr_at_exit=_get('atr_at_exit'),
+                        atr_multiplier_used=_get('atr_multiplier_used', 1.0),
+                        lookback_bars=_get('lookback_bars', 15),
+                        volatility_regime=_get('volatility_regime', 'NORMAL'),
+                        market_session=_get('market_session', 'UNKNOWN'),
+                        volume_profile=_get('volume_profile', 0.0),
+                        price_momentum=_get('price_momentum', 0.0),
+                        result=_get('result'),
+                        profit=_get('profit'),
+                        duration=_get('duration'),
+                        strategy_name=_get('strategy_name', 'UNKNOWN'),
+                        signal_confidence=_get('signal_confidence', 0.0),
+                        market_regime=_get('market_regime', 'UNKNOWN'),
+                        trading_session=_get('trading_session', 'UNKNOWN'),
                     )
                     trades.append(trade)
                 except Exception as e:
@@ -1529,6 +1565,15 @@ class SmartTradingBot:
         self.last_ai_rule_name = None
         return None
 
+    def _get_trading_session(self) -> str:
+        """Return current trading session name based on UTC hour."""
+        h = datetime.datetime.utcnow().hour
+        if 8 <= h < 12:    return "LONDON"
+        if 12 <= h < 17:   return "NY"
+        if 17 <= h < 21:   return "NY_CLOSE"
+        if 21 <= h or h < 3: return "ASIAN"
+        return "OFF"
+
     def generate_signal_custom_strategies(self):
         """Evaluate all custom strategy plugins and return the first matching TradeSignal."""
         if not self.custom_strategies:
@@ -1543,9 +1588,12 @@ class SmartTradingBot:
         account_info = mt5.account_info()
         equity = account_info.equity if account_info else 1000.0
         contract_scale = 100.0 if self.SYMBOL == "XAUUSD" else 1.0
+        current_session = self._get_trading_session()
 
         for strategy in self.custom_strategies:
+            # --- Phase 2: Detailed skip-reason logging ---
             if self.SYMBOL not in strategy.symbols:
+                logger.debug(f"[{strategy.name}] Skipped — symbol {self.SYMBOL} not in supported list {strategy.symbols}")
                 continue
 
             try:
@@ -1553,10 +1601,11 @@ class SmartTradingBot:
                     self.SYMBOL, self.get_recent_data, equity, contract_scale
                 )
             except Exception as e:
-                logger.warning(f"Custom strategy '{strategy.name}' error: {e}")
+                logger.warning(f"[{strategy.name}] ERROR during check_signal: {e}")
                 continue
 
             if trade_signal is None:
+                logger.debug(f"[{strategy.name}] No signal this cycle ({self.SYMBOL}, session={current_session})")
                 continue
 
             direction = trade_signal.signal
@@ -1577,15 +1626,16 @@ class SmartTradingBot:
             last_entry = self.last_strategy_entry_time.get(rule_name)
             if last_entry is not None:
                 now_utc = datetime.datetime.utcnow()
-                if now_utc - last_entry < cooldown_duration:
-                    logger.info(f"⏳ Cooldown active for custom strategy {rule_name}. Skipping.")
+                time_remaining = cooldown_duration - (now_utc - last_entry)
+                if time_remaining.total_seconds() > 0:
+                    logger.info(f"[{strategy.name}] ⏳ Cooldown active — {time_remaining.seconds}s remaining for {rule_name}. Skipping.")
                     continue
 
             # --- NEWS BLACKOUT CHECK ---
             if NEWS_GUARD is not None:
                 blocked, reason = NEWS_GUARD.is_blackout_now(self.SYMBOL)
                 if blocked:
-                    logger.warning(f"Custom strategy trade blocked by News Guard: {reason}")
+                    logger.warning(f"[{strategy.name}] Blocked by News Guard: {reason}")
                     continue
 
             # --- Geopolitical sentiment filter (disabled per user preference) ---
@@ -1599,8 +1649,9 @@ class SmartTradingBot:
             # R:R validation
             risk = abs(entry_price - sl)
             reward = abs(tp - entry_price)
-            if risk == 0 or reward / risk < 1.0:
-                logger.info(f"Skipped custom strategy {rule_name}: R:R too low ({reward/risk:.2f})")
+            rr_ratio = reward / risk if risk > 0 else 0.0
+            if risk == 0 or rr_ratio < 1.0:
+                logger.info(f"[{strategy.name}] Skipped — R:R too low: {rr_ratio:.2f} (need ≥1.0) | Entry={entry_price:.2f} SL={sl:.2f} TP={tp:.2f}")
                 continue
 
             # Min price distance safety
@@ -1640,14 +1691,15 @@ class SmartTradingBot:
                 news_multiplier=news_multiplier
             )
 
-            # Apply Phase 5 Friction-Surviving Portfolio Weights (dynamically loaded)
+            # Apply Portfolio Weights — updated Aug 2026:
+            # MTF raised from 0.7% (dead) to 8% | PPA reduced 67% -> 60%
             portfolio_weights = {
-                "Precision Price Action (PPA)": 0.670,
+                "Precision Price Action (PPA)": 0.600,
                 "Mechanical 4H NY Range": 0.106,
-                "MTF Crypto Trend": 0.007,
+                "MTF Crypto Trend": 0.080,
                 "Mastering Gold: Three Pillar": 0.117,
                 "London Continuation": 0.100,
-                "AMT Model 2 (Mean-Reverting)": 0.05
+                "AMT Model 2 (Mean-Reverting)": 0.050,
             }
             config_path = PATHS.get("optimized_config")
             if os.path.exists(config_path):
@@ -1666,12 +1718,13 @@ class SmartTradingBot:
             weight = portfolio_weights.get(strategy.name, 0.0)
             
             if weight == 0.0:
-                logger.warning(f"Skipping strategy {strategy.name}: Weight is 0% (quarantined or unknown).")
+                logger.warning(f"[{strategy.name}] Skipped — Weight is 0% (quarantined or missing from weights config).")
                 continue
-                
+
             lot_size = round(base_lot_size * weight, 2)
             if lot_size < self.config.get('min_lot', 0.01):
                 lot_size = self.config.get('min_lot', 0.01)
+            logger.debug(f"[{strategy.name}] Lot sizing: base={base_lot_size:.4f} × weight={weight:.1%} = {lot_size:.2f}")
 
             candidate_trade = TradeRecord(
                 timestamp=str(datetime.datetime.utcnow()),
@@ -1707,9 +1760,20 @@ class SmartTradingBot:
                 candidate_trade._partial_tp_price = None
                 candidate_trade._partial_tp_pct = None
 
+            # Phase 1: Tag the trade with strategy attribution for DB & ML
+            candidate_trade.strategy_name = strategy.name
+            candidate_trade.signal_confidence = round(rr_ratio, 3)
+            candidate_trade.trading_session = current_session
+            # market_regime filled in by regime router if available
+            candidate_trade.market_regime = getattr(self, '_last_market_regime', 'UNKNOWN')
+
             # Record entry time for cooldown
             self.last_strategy_entry_time[rule_name] = datetime.datetime.utcnow()
-            logger.info(f"✅ Custom strategy signal ready: {direction} {self.SYMBOL} via {rule_name} | Entry={entry_price:.2f} SL={sl:.2f} TP={tp:.2f} Lot={lot_size}")
+            logger.info(
+                f"✅ [{strategy.name}] Signal ready: {direction} {self.SYMBOL} "
+                f"| Entry={entry_price:.2f} SL={sl:.2f} TP={tp:.2f} "
+                f"| Lot={lot_size} R:R={rr_ratio:.2f} Session={current_session}"
+            )
             return candidate_trade
 
         logger.info("No custom strategy signal generated.")
@@ -1950,8 +2014,8 @@ class SmartTradingBot:
             while True:
                 logger.info("⏳ Running new iteration...")
                 self.run_iteration()
-                logger.info("⏲ Waiting 45 seconds before next iteration")
-                time.sleep(45)
+                logger.info("⏲ Waiting 20 seconds before next iteration (reduced from 45s for better M1 coverage)")
+                time.sleep(20)
         except KeyboardInterrupt:
             logger.info("🛑 Stopping bot...")
         finally:
@@ -2031,8 +2095,8 @@ def run_continuous_both(bots, weekend_btc_only=False):
 
                 bot.run_iteration()
 
-            logger.info("⏲ Waiting 45 seconds before next iteration...")
-            time.sleep(45)
+            logger.info("⏲ Waiting 20 seconds before next iteration (reduced from 45s for better M1 coverage)")
+            time.sleep(20)
     except KeyboardInterrupt:
         logger.info("🛑 Stopping multi-asset bot...")
     finally:

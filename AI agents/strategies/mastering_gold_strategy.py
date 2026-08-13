@@ -23,7 +23,7 @@ class MasteringGoldStrategy(BaseStrategy):
     def __init__(self):
         super().__init__()
         self._name = "Mastering Gold: Three Pillar"
-        self._symbols = ["XAUUSD", "BTCUSD"]
+        self._symbols = ["XAUUSD"]   # BTCUSD removed Aug 2026: -$780 loss in 4-month backtest (21.9% win rate)
 
         # Persistent state per symbol
         self._state: Dict[str, dict] = {}

@@ -1609,7 +1609,6 @@ class SmartTradingBot:
                 continue
 
             direction = trade_signal.signal
-            logger.info(f"🎯 CUSTOM STRATEGY MATCH: {strategy.name} → {direction} on {trade_signal.timeframe} via {trade_signal.rule_name}")
 
             # --- Cooldown guardrail ---
             rule_name = trade_signal.rule_name
@@ -1655,44 +1654,19 @@ class SmartTradingBot:
                 continue
 
             # Min price distance safety
-            min_price_dist = entry_price * 0.0005
-            if abs(tp - entry_price) < min_price_dist:
-                if direction == 'BUY':
-                    tp = entry_price + min_price_dist
-                else:
-                    tp = entry_price - min_price_dist
-            if abs(sl - entry_price) < min_price_dist:
-                if direction == 'BUY':
-                    sl = entry_price - min_price_dist
-                else:
-                    sl = entry_price + min_price_dist
-
-            # Spread safety for fast timeframes
-            spread = float(self.get_spread())
-            df_tf = self.get_recent_data(trade_signal.timeframe)
-            atr_at_entry = risk  # Use risk as proxy if ATR not available
-            if df_tf is not None and len(df_tf) >= 15:
-                df_tf = self.calculate_indicators_dynamic(df_tf)
-                atr_at_entry = float(df_tf['atr_14'].iloc[-1])
-
-            if trade_signal.timeframe.upper() in ("M1", "M5") and spread > (atr_at_entry * 0.5):
-                logger.warning(f"Skipping custom strategy trade: spread {spread} too high (ATR: {atr_at_entry})")
+            spread = self.get_spread()
+            if risk <= spread * 2:
+                logger.info(f"[{strategy.name}] Skipped — SL too close to entry (risk={risk:.5f}, spread={spread:.5f})")
                 continue
 
-            # Volatility regime
-            volatility_regime = "NORMAL"
+            # ATR at entry
+            atr_at_entry = self.get_latest_atr() or 0.0
+            volatility_regime = getattr(trade_signal, 'volatility_regime', 'NORMAL')
 
-            # Compute lot size using the bot's standard position sizing
-            base_lot_size = self.calculate_dynamic_lot_size(
-                sl, entry_price,
-                strategy_style="DAY_TRADING",
-                confidence=1.0,
-                volatility_regime=volatility_regime,
-                news_multiplier=news_multiplier
-            )
+            # Lot sizing
+            base_lot_size = self.config.get('lot_size', 0.01)
 
-            # Apply Portfolio Weights — updated Aug 2026:
-            # MTF raised from 0.7% (dead) to 8% | PPA reduced 67% -> 60%
+            # Read weights from optimized_config (live file takes priority)
             portfolio_weights = {
                 "Precision Price Action (PPA)": 0.600,
                 "Mechanical 4H NY Range": 0.106,
@@ -1704,19 +1678,15 @@ class SmartTradingBot:
             config_path = PATHS.get("optimized_config")
             if os.path.exists(config_path):
                 try:
-                    with open(config_path, "r", encoding="utf-8") as f:
-                        cfg = json.load(f)
-                    sym_weights = cfg.get(self.SYMBOL, {}).get("custom_portfolio_weights", {})
-                    global_weights = cfg.get("custom_portfolio_weights", {})
-                    if sym_weights:
-                        portfolio_weights = sym_weights
-                    elif global_weights:
-                        portfolio_weights = global_weights
-                except Exception as e:
-                    logger.error(f"Error loading custom portfolio weights from JSON: {e}")
+                    with open(config_path) as f:
+                        live_cfg = json.load(f)
+                    if "custom_portfolio_weights" in live_cfg:
+                        portfolio_weights.update(live_cfg["custom_portfolio_weights"])
+                except Exception:
+                    pass
 
             weight = portfolio_weights.get(strategy.name, 0.0)
-            
+
             if weight == 0.0:
                 logger.warning(f"[{strategy.name}] Skipped — Weight is 0% (quarantined or missing from weights config).")
                 continue
@@ -1724,7 +1694,6 @@ class SmartTradingBot:
             lot_size = round(base_lot_size * weight, 2)
             if lot_size < self.config.get('min_lot', 0.01):
                 lot_size = self.config.get('min_lot', 0.01)
-            logger.debug(f"[{strategy.name}] Lot sizing: base={base_lot_size:.4f} × weight={weight:.1%} = {lot_size:.2f}")
 
             candidate_trade = TradeRecord(
                 timestamp=str(datetime.datetime.utcnow()),
@@ -1751,33 +1720,19 @@ class SmartTradingBot:
                 price_momentum=0.0,
             )
 
-            # Store partial-TP info for manage_trades() to act on later
+            # Store partial-TP info
             if trade_signal.partial_tp_enabled:
-                # We'll track this after the trade is placed (ticket-keyed)
                 candidate_trade._partial_tp_price = trade_signal.partial_tp_price
                 candidate_trade._partial_tp_pct = trade_signal.partial_tp_pct
             else:
                 candidate_trade._partial_tp_price = None
                 candidate_trade._partial_tp_pct = None
 
-            # Phase 1: Tag the trade with strategy attribution for DB & ML
+            # Phase 1: Tag with strategy attribution for DB & ML
             candidate_trade.strategy_name = strategy.name
             candidate_trade.signal_confidence = round(rr_ratio, 3)
             candidate_trade.trading_session = current_session
-            # market_regime filled in by regime router if available
             candidate_trade.market_regime = getattr(self, '_last_market_regime', 'UNKNOWN')
-
-            # Record entry time for cooldown
-            self.last_strategy_entry_time[rule_name] = datetime.datetime.utcnow()
-            logger.info(
-                f"✅ [{strategy.name}] Signal ready: {direction} {self.SYMBOL} "
-                f"| Entry={entry_price:.2f} SL={sl:.2f} TP={tp:.2f} "
-                f"| Lot={lot_size} R:R={rr_ratio:.2f} Session={current_session}"
-            )
-            return candidate_trade
-
-        logger.info("No custom strategy signal generated.")
-        return None
 
 
     def place_trade(self, trade: TradeRecord):
@@ -1968,39 +1923,65 @@ class SmartTradingBot:
         pass
 
     def run_iteration(self):
+        MAX_SIGNALS_PER_CYCLE = 3  # Phase 4: Place up to 3 best signals per cycle
         logger.info(f"🔄 Starting trading iteration for symbol {self.SYMBOL}...")
         self.temp_data_cache = {}
-        
+
         # Update geopolitical news sentiment disabled per user preference
         pass
-            
+
         if not self.connect_mt5():
             return
         self.manage_trades()
         self.check_open_trades()
-        
+
         # Enforce strict account-wide risk protection: count positions across ALL symbols combined
         all_positions = mt5.positions_get()
         num_positions = len(all_positions) if all_positions else 0
         if num_positions >= MAX_OPEN_TRADES:
             logger.info(f"Max global open trades ({MAX_OPEN_TRADES}) reached across account. Blocking new entries.")
             return
-            
-        # Quarantine Phase 5 Failed Strategies (Session-Based, AMT Model 1)
-        # We now rely 100% on the Friction-Surviving Custom Plugins
-        trade = self.generate_signal_with_ai()
-        if trade:
-            logger.info(f"[JSON ENGINE] Signal generated | Rule: {getattr(self, 'last_ai_rule_name', 'UNKNOWN')} | Symbol: {self.SYMBOL} | Direction: {trade.signal}")
+
+        slots_available = MAX_OPEN_TRADES - num_positions
+        trades_to_place = min(MAX_SIGNALS_PER_CYCLE, slots_available)
+
+        # --- Layer 1: JSON engine (mined ML rules) ---
+        json_trade = self.generate_signal_with_ai()
+        if json_trade:
+            logger.info(f"[JSON ENGINE] Signal generated | Rule: {getattr(self, 'last_ai_rule_name', 'UNKNOWN')} | Symbol: {self.SYMBOL} | Direction: {json_trade.signal}")
+            if self.place_trade(json_trade):
+                self.json_mgr.update_account_data_from_trade(json_trade)
+                trades_to_place -= 1
         else:
             logger.debug("[JSON ENGINE] No signal this cycle from mined rules")
-        if trade is None:
-            # Check custom strategy plugins (PPA, NY Range, Gold 3-Pillar, MTF Trend)
-            trade = self.generate_signal_custom_strategies()
-        if trade is None:
+
+        if trades_to_place <= 0:
+            logger.info(f"[{self.SYMBOL}] Slot limit reached after JSON engine trade. Skipping custom strategies.")
+            return
+
+        # --- Layer 2: Custom strategy plugins (ALL signals, ranked by R:R) ---
+        ranked_signals = self.generate_signal_custom_strategies()
+        if not ranked_signals:
             logger.info("No trading signal generated (JSON + custom strategies)")
             return
-        if self.place_trade(trade):
-            self.json_mgr.update_account_data_from_trade(trade)
+
+        placed = 0
+        for trade in ranked_signals:
+            if placed >= trades_to_place:
+                break
+            # Re-check slot limit before each placement
+            current_positions = mt5.positions_get()
+            if current_positions and len(current_positions) >= MAX_OPEN_TRADES:
+                logger.info(f"Max open trades reached mid-cycle. Stopping at {placed} custom signal(s).")
+                break
+            if self.place_trade(trade):
+                # Register cooldown only on successful placement
+                self.last_strategy_entry_time[trade._rule_name] = datetime.datetime.utcnow()
+                self.json_mgr.update_account_data_from_trade(trade)
+                placed += 1
+                logger.info(f"🟢 Placed trade #{placed}/{trades_to_place}: [{trade.strategy_name}] {trade.signal} {self.SYMBOL}")
+
+        if placed > 0:
             completed = [t for t in self.db.get_all_trades() if t.result in ('WIN', 'LOSS')]
             if len(completed) >= MIN_TRADES_FOR_LEARNING and len(completed) % 10 == 0 and self.ai_engine:
                 logger.info("🧠 Triggering AI retrain...")
@@ -2014,8 +1995,8 @@ class SmartTradingBot:
             while True:
                 logger.info("⏳ Running new iteration...")
                 self.run_iteration()
-                logger.info("⏲ Waiting 20 seconds before next iteration (reduced from 45s for better M1 coverage)")
-                time.sleep(20)
+                logger.info("⏲ Waiting 30 seconds before next iteration")
+                time.sleep(30)
         except KeyboardInterrupt:
             logger.info("🛑 Stopping bot...")
         finally:
@@ -2095,8 +2076,8 @@ def run_continuous_both(bots, weekend_btc_only=False):
 
                 bot.run_iteration()
 
-            logger.info("⏲ Waiting 20 seconds before next iteration (reduced from 45s for better M1 coverage)")
-            time.sleep(20)
+            logger.info("⏲ Waiting 30 seconds before next iteration")
+            time.sleep(30)
     except KeyboardInterrupt:
         logger.info("🛑 Stopping multi-asset bot...")
     finally:

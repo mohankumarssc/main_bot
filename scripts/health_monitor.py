@@ -148,6 +148,38 @@ def check_mt5():
         
     mt5.shutdown()
 
+def check_db_trade_freshness():
+    """Alert if no new trades have been recorded in the database in the past 24 hours."""
+    dbs = {
+        'BTCUSD': PROJECT_ROOT / "data" / "databases" / "trading_bot_data_BTCUSD.db",
+        'XAUUSD': PROJECT_ROOT / "data" / "databases" / "trading_bot_data_XAUUSD.db",
+    }
+    now = datetime.datetime.utcnow()
+    for sym, db_path in dbs.items():
+        if not db_path.exists():
+            continue
+        try:
+            conn = sqlite3.connect(str(db_path))
+            c = conn.cursor()
+            c.execute("SELECT timestamp FROM trades ORDER BY id DESC LIMIT 1")
+            row = c.fetchone()
+            conn.close()
+            if row and row[0]:
+                last_time_str = str(row[0]).split('_')[0]
+                try:
+                    last_time = datetime.datetime.fromisoformat(last_time_str)
+                except Exception:
+                    last_time = datetime.datetime.strptime(last_time_str, "%Y-%m-%d %H:%M:%S")
+                hours_ago = (now - last_time).total_seconds() / 3600.0
+                if hours_ago > 24.0:
+                    log_message(f"⚠️ WARNING [{sym}]: Zero new trades in DB for {hours_ago:.1f} hours! Last trade: {row[0]}")
+                else:
+                    log_message(f"Success [{sym}]: Last trade was {hours_ago:.1f} hours ago ({row[0]})")
+            else:
+                log_message(f"Info [{sym}]: No trades recorded in DB yet.")
+        except Exception as e:
+            log_message(f"Error checking DB trade freshness for {sym}: {e}")
+
 def run_health_checks():
     log_message("--- Starting Autonomous Health Checks ---")
     
@@ -169,6 +201,7 @@ def run_health_checks():
     # 3. Verify file updates and logs
     verify_trading_activity()
     check_stderr()
+    check_db_trade_freshness()
     
     # 4. Check MT5 connection and trades
     try:

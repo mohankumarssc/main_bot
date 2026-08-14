@@ -2023,6 +2023,10 @@ def run_continuous_both(bots, weekend_btc_only=False):
             all_pos = mt5.positions_get()
             num_positions = len(all_pos) if all_pos else 0
 
+            # Symbol rotation: alternate evaluation order every iteration so neither asset starves the other
+            bots.reverse()
+            logger.info(f"🔄 Symbol Evaluation Order this iteration: {[b.SYMBOL for b in bots]}")
+
             for bot in bots:
                 # --- Per-symbol weekend check ---
                 if weekend_btc_only and bot.SYMBOL == "XAUUSD" and datetime.datetime.utcnow().weekday() in (5, 6):
@@ -2039,11 +2043,17 @@ def run_continuous_both(bots, weekend_btc_only=False):
                 # Always manage any open positions even if limit hit
                 bot.manage_trades()
 
-                # Re-check global cap before placing new trades
+                # Re-check global & per-symbol position limits
                 all_pos = mt5.positions_get()
                 num_positions = len(all_pos) if all_pos else 0
+                symbol_positions = [p for p in (all_pos or []) if p.symbol == bot.SYMBOL]
+                MAX_PER_SYMBOL = 3  # Dedicated per-symbol cap so BTCUSD can never starve XAUUSD!
+
                 if num_positions >= MAX_OPEN_TRADES:
-                    logger.info(f"⛔ Max global open trades ({MAX_OPEN_TRADES}) reached. Blocking new entries for {bot.SYMBOL}.")
+                    logger.info(f"⛔ Max global open trades ({MAX_OPEN_TRADES}) reached across account. Blocking new entries for {bot.SYMBOL}.")
+                    continue
+                if len(symbol_positions) >= MAX_PER_SYMBOL:
+                    logger.info(f"⛔ Max symbol position limit ({MAX_PER_SYMBOL}) reached for {bot.SYMBOL}. Blocking new entries.")
                     continue
 
                 bot.run_iteration()

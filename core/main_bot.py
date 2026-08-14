@@ -1146,41 +1146,41 @@ class SmartTradingBot:
         return tick.ask - tick.bid
 
     def calculate_dynamic_lot_size(self, stop_loss_price, entry_price, strategy_style="SCALPING", confidence=1.0, volatility_regime="NORMAL", news_multiplier=1.0):
-        min_lot = self.config['min_lot']  # 0.01
-        max_lot = self.config['max_lot']  # 0.10
+        # ─── INSTITUTIONAL RISK-BASED LOT SIZING (1% Risk / Trade) ───
+        account_info = mt5.account_info()
+        equity = account_info.equity if account_info and account_info.equity > 0 else 1000.0
         
-        # ─── PHASE 1 & 2: H1 Trend Distance Sizing ───
-        trend_ratio = 0.5  # Default neutral trend
-        df_h1 = self.get_recent_data("H1")
+        # Risk 1% of account equity per trade
+        risk_dollars = equity * (MAX_RISK_PCT / 100.0)  # e.g., $10 on $1000 equity
         
-        if df_h1 is not None and len(df_h1) >= 50:
-            df_h1 = self.calculate_indicators_dynamic(df_h1)
-            h1_last = df_h1.iloc[-1]
-            h1_ema50 = h1_last["ema50"]
-            h1_ema200 = h1_last["ema200"]
-            h1_close = h1_last["close"]
+        sl_distance = abs(entry_price - stop_loss_price)
+        if sl_distance <= 0:
+            sl_distance = entry_price * 0.005 # Fallback 0.5% SL
             
-            # Normalized trend distance (e.g. 1.5% distance is a strong trend)
-            trend_dist = abs(h1_ema50 - h1_ema200) / (h1_close + 1e-9)
-            trend_ratio = min(trend_dist / 0.015, 1.0)
-            
-        # Phase 1: Trend strategies scale UP in strong trend
-        if strategy_style.upper() == "SWING_TRADING":
-            base_lot = min_lot + (max_lot - min_lot) * trend_ratio
-        # Phase 2: Range strategies scale DOWN in strong trend (Reverse logic)
+        if self.SYMBOL == "XAUUSD":
+            contract_size = 100.0
+            min_lot, max_lot = 0.01, 0.05
+            pips_or_dist = sl_distance
+        elif self.SYMBOL == "BTCUSD":
+            contract_size = 1.0
+            min_lot, max_lot = 0.01, 0.02  # Hard cap at 0.02 lot for BTC to protect margin & capital!
+            pips_or_dist = sl_distance
+        elif "JPY" in self.SYMBOL or "CHF" in self.SYMBOL or "CAD" in self.SYMBOL:
+            contract_size = 100000.0
+            min_lot, max_lot = 0.01, 0.20
+            pips_or_dist = sl_distance / entry_price
         else:
-            base_lot = min_lot + (max_lot - min_lot) * (1.0 - trend_ratio)
-            
-        # ─── PHASE 3: Multi-Factor & Loss Protection ───
+            contract_size = 100000.0
+            min_lot, max_lot = 0.01, 0.20
+            pips_or_dist = sl_distance
+
+        raw_lot = risk_dollars / (pips_or_dist * contract_size + 1e-9)
         
-        # Factor A: AI Confidence Multiplier (scales 0.5x to 1.2x)
-        # Linear map: confidence=0.5 -> 0.5x, confidence=1.0 -> 1.2x
-        ai_multiplier = 0.5 + (confidence - 0.5) * 1.4
-        ai_multiplier = max(0.5, min(ai_multiplier, 1.2))
+        # Factor A: AI Confidence Multiplier (scales 0.8x to 1.2x)
+        ai_multiplier = max(0.8, min(1.2, 0.5 + (confidence - 0.5) * 1.4))
+        scaled_lot = raw_lot * ai_multiplier
         
-        scaled_lot = base_lot * ai_multiplier
-        
-        # Factor B: Loss Streak Reduction (after 3 losses -> 0.5x)
+        # Factor B: Loss Streak Reduction (halve lot size after 3 consecutive losses)
         trades = self.db.get_all_trades()
         completed = [t for t in trades if t.result in ("WIN", "LOSS")]
         loss_streak = 0
@@ -1192,22 +1192,15 @@ class SmartTradingBot:
                 
         if loss_streak >= 3:
             scaled_lot *= 0.5
-            logger.info(f"⚠️ LOSS STREAK PROTECTION ACTIVE: {loss_streak} consecutive losses. Lot size halved.")
+            logger.info(f"⚠️ LOSS STREAK PROTECTION ACTIVE: {loss_streak} consecutive losses. Lot size halved to {scaled_lot:.2f}.")
             
-        # Enforce hard round and bounding
-        final_lot = round(max(min_lot, min(scaled_lot, max_lot)), 2)
-        
-        # Factor C: Volatility Cap (high volatility -> max 0.03 lot)
+        # Factor C: Volatility Cap
         if volatility_regime.upper() == "HIGH":
-            final_lot = min(final_lot, 0.03)
-            logger.info(f"⚡ VOLATILITY CAP ACTIVE: Vol regime is HIGH. Lot size capped at 0.03.")
-            
-        # Factor D: Geopolitical News Risk Multiplier & Alignment Multiplier (disabled per user preference)
-        pass
-            
-        # Enforce final bounds and rounding
-        final_lot = round(max(min_lot, min(final_lot, max_lot)), 2)
-            
+            max_lot = min(max_lot, 0.02 if self.SYMBOL == "BTCUSD" else 0.03)
+            logger.info(f"⚡ VOLATILITY CAP ACTIVE: Vol regime HIGH. Capped lot to {max_lot}.")
+
+        final_lot = round(max(min_lot, min(scaled_lot, max_lot)), 2)
+        logger.info(f"📐 [RISK SIZING] Symbol={self.SYMBOL} | Equity=${equity:.2f} | Risk=${risk_dollars:.2f} | SL Dist={sl_distance:.2f} | Final Lot={final_lot}")
         return final_lot
 
     def calculate_indicators_dynamic(self, df):
@@ -1664,36 +1657,15 @@ class SmartTradingBot:
             volatility_regime = getattr(trade_signal, 'volatility_regime', 'NORMAL')
 
             # Lot sizing
-            base_lot_size = self.config.get('lot_size', 0.01)
-
-            # Read weights from optimized_config (live file takes priority)
-            portfolio_weights = {
-                "Precision Price Action (PPA)": 0.600,
-                "Mechanical 4H NY Range": 0.106,
-                "MTF Crypto Trend": 0.080,
-                "Mastering Gold: Three Pillar": 0.117,
-                "London Continuation": 0.100,
-                "AMT Model 2 (Mean-Reverting)": 0.050,
-            }
-            config_path = PATHS.get("optimized_config")
-            if os.path.exists(config_path):
-                try:
-                    with open(config_path) as f:
-                        live_cfg = json.load(f)
-                    if "custom_portfolio_weights" in live_cfg:
-                        portfolio_weights.update(live_cfg["custom_portfolio_weights"])
-                except Exception:
-                    pass
-
-            weight = portfolio_weights.get(strategy.name, 0.0)
-
-            if weight == 0.0:
-                logger.warning(f"[{strategy.name}] Skipped — Weight is 0% (quarantined or missing from weights config).")
-                continue
-
-            lot_size = round(base_lot_size * weight, 2)
-            if lot_size < self.config.get('min_lot', 0.01):
-                lot_size = self.config.get('min_lot', 0.01)
+            # Calculate Institutional Risk-Based Lot Size (1% Risk / Trade)
+            lot_size = self.calculate_dynamic_lot_size(
+                sl,
+                entry_price,
+                strategy_style="SCALPING",
+                confidence=rr_ratio,
+                volatility_regime=volatility_regime,
+                news_multiplier=1.0
+            )
 
             candidate_trade = TradeRecord(
                 timestamp=str(datetime.datetime.utcnow()),

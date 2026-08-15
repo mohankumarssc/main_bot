@@ -133,12 +133,37 @@ SYMBOL_CONFIGS = {
     }
 }
 
+def _create_forex_config(symbol_name, pip_value=0.0001, decimals=5):
+    return {
+        "pip_value": pip_value,
+        "min_lot": 0.01,
+        "max_lot": 0.20,
+        "decimals": decimals,
+        "symbol_name": symbol_name,
+        "entry_tf": "M15",
+        "confirm_tf": "H1",
+        "optimal_params": {
+            "ma_fast": 12,
+            "ma_slow": 30,
+            "atr_multiplier": 1.5,
+            "rsi_period": 14
+        }
+    }
+
+SYMBOL_CONFIGS["EURUSD"] = _create_forex_config("EURUSD")
+SYMBOL_CONFIGS["GBPUSD"] = _create_forex_config("GBPUSD")
+SYMBOL_CONFIGS["USDJPY"] = _create_forex_config("USDJPY", pip_value=0.01, decimals=3)
+SYMBOL_CONFIGS["USDCAD"] = _create_forex_config("USDCAD")
+SYMBOL_CONFIGS["USDCHF"] = _create_forex_config("USDCHF")
+SYMBOL_CONFIGS["AUDUSD"] = _create_forex_config("AUDUSD")
+SYMBOL_CONFIGS["NZDUSD"] = _create_forex_config("NZDUSD")
+
 SYMBOLS = list(SYMBOL_CONFIGS.keys())
 MAX_RISK_PCT = 1.0
 MAX_DAILY_LOSS_PCT = 15.0
 MAX_OPEN_TRADES = 6
 MAGIC_NUMBER = 123456
-LEARNING_ENABLED = False
+LEARNING_ENABLED = True
 MIN_TRADES_FOR_LEARNING = 10
 PERFORMANCE_THRESHOLD = 0.7
 DB_FILE = "trading_bot_data.db"
@@ -195,6 +220,7 @@ class TradeRecord:
     signal_confidence: float = 0.0   # R:R ratio at entry time
     market_regime: str = "UNKNOWN"    # e.g. TREND / RANGE / VOLATILE
     trading_session: str = "UNKNOWN"  # LONDON / NY / ASIAN / OFF
+    is_live: bool = True              # Distinguishes live execution from seeded/backtest data
 
 class JSONDataManager:
     def __init__(self, account_number, data_dir=None):
@@ -400,6 +426,7 @@ class TradingDatabase:
                 ("signal_confidence","REAL",  "0.0"),
                 ("market_regime",    "TEXT",  "'UNKNOWN'"),
                 ("trading_session",  "TEXT",  "'UNKNOWN'"),
+                ("is_live",          "INTEGER","1"),
             ]:
                 try:
                     c.execute(f"ALTER TABLE trades ADD COLUMN {col} {coltype} DEFAULT {default}")
@@ -420,8 +447,8 @@ class TradingDatabase:
                     atr_at_exit, atr_multiplier_used, lookback_bars,
                     volatility_regime, market_session, volume_profile, price_momentum,
                     result, profit, duration,
-                    strategy_name, signal_confidence, market_regime, trading_session
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    strategy_name, signal_confidence, market_regime, trading_session, is_live
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ''', (
                 trade.timestamp, trade.signal, trade.entry_price, trade.stop_loss, trade.take_profit,
                 trade.lot_size, trade.ma_fast, trade.ma_slow, trade.rsi, trade.atr,
@@ -435,6 +462,7 @@ class TradingDatabase:
                 getattr(trade, 'signal_confidence', 0.0),
                 getattr(trade, 'market_regime', 'UNKNOWN'),
                 getattr(trade, 'trading_session', 'UNKNOWN'),
+                1 if getattr(trade, 'is_live', True) else 0,
             ))
 
     def get_all_trades(self) -> List[TradeRecord]:
@@ -484,6 +512,7 @@ class TradingDatabase:
                         signal_confidence=_get('signal_confidence', 0.0),
                         market_regime=_get('market_regime', 'UNKNOWN'),
                         trading_session=_get('trading_session', 'UNKNOWN'),
+                        is_live=bool(_get('is_live', 1)),
                     )
                     trades.append(trade)
                 except Exception as e:
@@ -1176,15 +1205,49 @@ class SmartTradingBot:
 
         raw_lot = risk_dollars / (pips_or_dist * contract_size + 1e-9)
         
-        # Factor A: AI Confidence Multiplier (scales 0.8x to 1.2x)
-        ai_multiplier = max(0.8, min(1.2, 0.5 + (confidence - 0.5) * 1.4))
-        scaled_lot = raw_lot * ai_multiplier
-        
-        # Factor B: Loss Streak Reduction (halve lot size after 3 consecutive losses)
+        # ─── ICSRS v2: GRADUATED RISK MANAGEMENT ───
         trades = self.db.get_all_trades()
-        completed = [t for t in trades if t.result in ("WIN", "LOSS")]
+        # Only count live trades for this specific strategy
+        live_trades_for_rule = [t for t in trades if getattr(t, 'is_live', True) and t.strategy_name == strategy_style and t.result in ("WIN", "LOSS")]
+        num_live_trades = len(live_trades_for_rule)
+        
+        wins = sum(1 for t in live_trades_for_rule if t.result == "WIN")
+        live_win_rate = (wins / num_live_trades) if num_live_trades > 0 else 0.50
+        
+        # Determine multiplier based on ICSRS v2 Stages
+        icsrs_multiplier = 0.5 # Default stage 1 multiplier (0.5% risk)
+        
+        if num_live_trades <= 30:
+            # Stage 1: Probation (0-30 trades)
+            icsrs_multiplier = 0.5
+            logger.info(f"🛡️ ICSRS Stage 1: {num_live_trades}/30 live trades. Locking risk at 0.5%.")
+        elif num_live_trades <= 100:
+            # Stage 2: Verification (31-100 trades)
+            if live_win_rate >= 0.55:
+                icsrs_multiplier = 1.0
+                logger.info(f"📈 ICSRS Stage 2: {num_live_trades} trades. WR={live_win_rate*100:.1f}%. Scaling to 1.0%.")
+            else:
+                icsrs_multiplier = 0.5
+                logger.info(f"🛡️ ICSRS Stage 2: {num_live_trades} trades. WR={live_win_rate*100:.1f}%. Maintaining 0.5%.")
+        else:
+            # Stage 3: Full AI Scaling (100+ trades)
+            hist_wr = max(0.01, confidence)  # confidence parameter now passes historical_win_rate / 100
+            # Formula: Mc = 0.50 + ((live_win_rate - 0.50) / (hist_wr - 0.50 + 1e-9)) * 0.75
+            # Safeguard against zero division if hist_wr is exactly 0.50
+            denom = hist_wr - 0.50
+            if abs(denom) < 0.01:
+                denom = 0.01 if denom >= 0 else -0.01
+                
+            icsrs_multiplier = 0.50 + ((live_win_rate - 0.50) / denom) * 0.75
+            icsrs_multiplier = max(0.1, min(1.5, icsrs_multiplier)) # Cap at 0.1x to 1.5x
+            logger.info(f"🚀 ICSRS Stage 3: {num_live_trades} trades. LiveWR={live_win_rate*100:.1f}%, HistWR={hist_wr*100:.1f}%. Scaled Multiplier={icsrs_multiplier:.2f}x.")
+
+        scaled_lot = raw_lot * icsrs_multiplier
+        
+        # Factor B: Loss Streak Reduction (halve lot size after 3 consecutive losses for overall account health)
+        completed_all = [t for t in trades if t.result in ("WIN", "LOSS")]
         loss_streak = 0
-        for t in reversed(completed):
+        for t in reversed(completed_all):
             if t.result == "LOSS":
                 loss_streak += 1
             else:
@@ -1394,6 +1457,10 @@ class SmartTradingBot:
             # Evaluate conditions on the last row
             last_row = df.iloc[-1]
             
+            if not conditions:
+                logger.debug(f"Skipping strategy {rule_name} — no indicator conditions defined (likely a reference or custom plugin strategy).")
+                continue
+
             conditions_met = True
             for cond in conditions:
                 feature = cond["feature"]
@@ -1482,6 +1549,8 @@ class SmartTradingBot:
                     volatility_regime=volatility_regime,
                     volume_profile=float(last_row['volume_ratio']),
                     price_momentum=price_momentum,
+                    strategy_name=rule_name,
+                    trading_session=self._get_trading_session()
                 )
                 
                 # Check Exness spread safety filter: don't enter if spread is too high
@@ -1509,11 +1578,17 @@ class SmartTradingBot:
                 news_multiplier = 1.0
 
                 # Compute lot size using the advanced three-phase positioning engine
+                # Extract historical win rate from metadata to pass as confidence baseline for ICSRS Stage 3
+                hist_wr = 0.50
+                metrics = strategy.get("metrics", {})
+                if isinstance(metrics, dict) and "win_rate" in metrics:
+                    hist_wr = metrics["win_rate"] / 100.0
+
                 lot_size = self.calculate_dynamic_lot_size(
                     candidate_trade.stop_loss,
                     candidate_trade.entry_price,
-                    strategy_style=strategy.get("style", "SCALPING"),
-                    confidence=conf,
+                    strategy_style=rule_name,
+                    confidence=hist_wr,
                     volatility_regime=volatility_regime,
                     news_multiplier=news_multiplier
                 )
@@ -2029,8 +2104,8 @@ def run_continuous_both(bots, weekend_btc_only=False):
 
             for bot in bots:
                 # --- Per-symbol weekend check ---
-                if weekend_btc_only and bot.SYMBOL == "XAUUSD" and datetime.datetime.utcnow().weekday() in (5, 6):
-                    logger.info(f"ℹ️ Weekend Mode: XAUUSD is paused for the weekend. Will automatically resume on Monday UTC.")
+                if weekend_btc_only and bot.SYMBOL != "BTCUSD" and datetime.datetime.utcnow().weekday() in (5, 6):
+                    logger.info(f"ℹ️ Weekend Mode: {bot.SYMBOL} is paused for the weekend. Will automatically resume on Monday UTC.")
                     continue
 
                 # --- Per-symbol market open check ---
@@ -2074,11 +2149,11 @@ def main():
     
     # Non-interactive CLI Argument Parser (Safe mode)
     parser = argparse.ArgumentParser(description="AI-Powered MT5 Trading Bot")
-    parser.add_argument("--symbol", type=str, choices=["1", "2", "3", "BTCUSD", "XAUUSD", "BOTH"], help="Symbol choice: 1=BTCUSD, 2=XAUUSD, 3=BOTH")
+    parser.add_argument("--symbol", type=str, choices=["1", "2", "3", "4", "BTCUSD", "XAUUSD", "BOTH", "ALL"], help="Symbol choice: 1=BTCUSD, 2=XAUUSD, 3=BOTH, 4=ALL")
     parser.add_argument("--news-guard", type=str, choices=["Y", "N", "y", "n"], help="Enable News Guard: Y/N")
     parser.add_argument("--mode", type=str, choices=["1", "2", "3", "4", "5", "6", "7", "8", "test", "continuous", "train", "stats", "init"], help="Execution mode")
     parser.add_argument("--bypass-sunday", action="store_true", help="Bypass Sunday trade protection safety check")
-    parser.add_argument("--sunday-mode", type=str, choices=["1", "2", "3"], help="Sunday behavior: 1=Trade BTCUSD only, 2=Bypass both, 3=Block both")
+    parser.add_argument("--sunday-mode", type=str, choices=["1", "2", "3"], help="Sunday behavior: 1=Trade Crypto only, 2=Bypass both, 3=Block both")
     args, unknown = parser.parse_known_args()
 
     def safe_input(prompt, default=None):
@@ -2099,6 +2174,7 @@ def main():
         if args.symbol in ("1", "BTCUSD"): sym_choice = '1'
         elif args.symbol in ("2", "XAUUSD"): sym_choice = '2'
         elif args.symbol in ("3", "BOTH"): sym_choice = '3'
+        elif args.symbol in ("4", "ALL"): sym_choice = '4'
         logger.info(f"Command-line symbol override active: {args.symbol} (Option '{sym_choice}')")
     
     if sym_choice is None:
@@ -2106,7 +2182,8 @@ def main():
         print("1. BTCUSD only")
         print("2. XAUUSD only")
         print("3. BOTH BTCUSD & XAUUSD (Simultaneous)")
-        sym_choice = safe_input("Enter choice (1-3): ", default="1")
+        print("4. ALL PORTFOLIO (BTCUSD, XAUUSD + 7 Forex Majors)")
+        sym_choice = safe_input("Enter choice (1-4): ", default="1")
 
     # 1.5. Resolve Sunday Mode (only if running on Sunday or argument is passed)
     sunday_mode = None
@@ -2154,6 +2231,13 @@ def main():
             SmartTradingBot("BTCUSD", bypass_sunday=btc_bypass),
             SmartTradingBot("XAUUSD", bypass_sunday=xau_bypass)
         ]
+    elif sym_choice == '4':
+        symbol = "ALL"
+        forex_pairs = ["USDJPY", "USDCHF", "USDCAD", "GBPUSD", "AUDUSD", "NZDUSD", "EURUSD"]
+        bots = [
+            SmartTradingBot("BTCUSD", bypass_sunday=btc_bypass),
+            SmartTradingBot("XAUUSD", bypass_sunday=xau_bypass)
+        ] + [SmartTradingBot(pair, bypass_sunday=xau_bypass) for pair in forex_pairs]
     else:
         print("Invalid choice, exiting.")
         return
@@ -2203,7 +2287,7 @@ def main():
             bot.run_iteration()
 
     elif mode_choice == '2':
-        if symbol == "BOTH":
+        if symbol in ["BOTH", "ALL"]:
             run_continuous_both(bots, weekend_btc_only=weekend_btc_only)
         else:
             bots[0].run_continuous()

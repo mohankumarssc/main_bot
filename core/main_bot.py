@@ -178,6 +178,7 @@ PARTIAL_CLOSE_PCT = 0.4
 DAILY_PROFIT_LOCK_MULT = 0.5
 DAILY_PROFIT_TARGET = 0.02
 OPTIMIZATION_FREQUENCY = 15
+PROXIMITY_CHECK_ENABLED = False      # Set to False to disable all proximity check log messages
 PARAMETER_GRID = {
     'atr_multipliers': [0.5, 0.75, 1.0, 1.25, 1.5, 2.0],
     'lookback_periods': [10, 15, 20, 25, 30],
@@ -1324,6 +1325,8 @@ class SmartTradingBot:
 
     def check_signal_proximity(self, strategy_name, last_row, conditions):
         """Log diagnostic details if indicators are close to triggering strategy rules (within 10% range)."""
+        if not PROXIMITY_CHECK_ENABLED:
+            return
         for cond in conditions:
             feature = cond["feature"]
             op = cond["op"]
@@ -1658,6 +1661,7 @@ class SmartTradingBot:
         contract_scale = 100.0 if self.SYMBOL == "XAUUSD" else 1.0
         current_session = self._get_trading_session()
 
+        signals = []
         for strategy in self.custom_strategies:
             # --- Phase 2: Detailed skip-reason logging ---
             if self.SYMBOL not in strategy.symbols:
@@ -1780,6 +1784,10 @@ class SmartTradingBot:
             candidate_trade.signal_confidence = round(rr_ratio, 3)
             candidate_trade.trading_session = current_session
             candidate_trade.market_regime = getattr(self, '_last_market_regime', 'UNKNOWN')
+            signals.append(candidate_trade)
+            
+        signals.sort(key=lambda x: x.signal_confidence, reverse=True)
+        return signals
 
 
     def place_trade(self, trade: TradeRecord):
@@ -2006,7 +2014,7 @@ class SmartTradingBot:
             logger.info(f"[{self.SYMBOL}] Slot limit reached after JSON engine trade. Skipping custom strategies.")
             return
 
-        # --- Layer 2: Custom strategy plugins (ALL signals, ranked by R:R) ---
+        # --- Layer 2: Custom strate4gy plugins (ALL signals, ranked by R:R) ---
         ranked_signals = self.generate_signal_custom_strategies()
         if not ranked_signals:
             logger.info("No trading signal generated (JSON + custom strategies)")

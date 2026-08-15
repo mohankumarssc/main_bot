@@ -52,5 +52,11 @@ def get_all_strategies() -> List[BaseStrategy]:
     except Exception as e:
         logger.error(f"Failed to load AMT Model 2 strategy: {e}")
 
+    try:
+        from strategies.forex_swing_strategy import ForexSwingStrategy
+        strategies.append(ForexSwingStrategy())
+    except Exception as e:
+        logger.error(f"Failed to load Forex Swing strategy: {e}")
+
     logger.info(f"📦 Loaded {len(strategies)} custom strategy plugins: {[s.name for s in strategies]}")
     return strategies

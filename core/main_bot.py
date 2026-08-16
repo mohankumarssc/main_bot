@@ -1187,21 +1187,18 @@ class SmartTradingBot:
         if sl_distance <= 0:
             sl_distance = entry_price * 0.005 # Fallback 0.5% SL
             
+        min_lot, max_lot = 0.01, 0.10  # Universally bound lot sizes between 0.01 and 0.10 lots
         if self.SYMBOL == "XAUUSD":
             contract_size = 100.0
-            min_lot, max_lot = 0.01, 0.05
             pips_or_dist = sl_distance
         elif self.SYMBOL == "BTCUSD":
             contract_size = 1.0
-            min_lot, max_lot = 0.01, 0.02  # Hard cap at 0.02 lot for BTC to protect margin & capital!
             pips_or_dist = sl_distance
         elif "JPY" in self.SYMBOL or "CHF" in self.SYMBOL or "CAD" in self.SYMBOL:
             contract_size = 100000.0
-            min_lot, max_lot = 0.01, 0.20
             pips_or_dist = sl_distance / entry_price
         else:
             contract_size = 100000.0
-            min_lot, max_lot = 0.01, 0.20
             pips_or_dist = sl_distance
 
         raw_lot = risk_dollars / (pips_or_dist * contract_size + 1e-9)
@@ -1790,7 +1787,38 @@ class SmartTradingBot:
         return signals
 
 
+    def check_entry_spacing(self, trade: TradeRecord) -> bool:
+        """Enforces a minimum entry price distance (1.5x ATR) from any existing open positions of the same direction."""
+        positions = mt5.positions_get(symbol=self.SYMBOL)
+        if not positions:
+            return True
+            
+        atr = self.get_latest_atr()
+        if atr is None or atr <= 0:
+            logger.warning("Could not calculate ATR for entry spacing. Proceeding with caution.")
+            return True
+            
+        spacing_threshold = 1.5 * atr
+        proposed_dir = trade.signal  # 'BUY' or 'SELL'
+        proposed_price = trade.entry_price
+        
+        for pos in positions:
+            pos_dir = 'BUY' if pos.type == mt5.POSITION_TYPE_BUY else 'SELL'
+            if pos_dir != proposed_dir:
+                continue
+                
+            distance = abs(proposed_price - pos.price_open)
+            if distance < spacing_threshold:
+                logger.info(f"🚫 [ENTRY SPACING VETO] proposed {proposed_dir} at {proposed_price:.2f} is too close to ticket {pos.ticket} entry ({pos.price_open:.2f}). Distance: {distance:.2f}, Needs >= {spacing_threshold:.2f} (1.5x ATR). Skipping trade.")
+                return False
+                
+        return True
+
     def place_trade(self, trade: TradeRecord):
+        # Dynamic Entry Spacing Filter (prevents position clustering)
+        if not self.check_entry_spacing(trade):
+            return False
+
         logger.info(f"Placing trade {trade.signal} at price {trade.entry_price} with lot size {trade.lot_size}")
         # Safety: re-check market is open before sending order
         if not self.is_market_open():

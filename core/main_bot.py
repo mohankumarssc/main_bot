@@ -178,7 +178,7 @@ PARTIAL_CLOSE_PCT = 0.4
 DAILY_PROFIT_LOCK_MULT = 0.5
 DAILY_PROFIT_TARGET = 0.02
 OPTIMIZATION_FREQUENCY = 15
-PROXIMITY_CHECK_ENABLED = False      # Set to False to disable all proximity check log messages
+PROXIMITY_CHECK_ENABLED = True      # Set to False to disable all proximity check log messages
 PARAMETER_GRID = {
     'atr_multipliers': [0.5, 0.75, 1.0, 1.25, 1.5, 2.0],
     'lookback_periods': [10, 15, 20, 25, 30],
@@ -1187,18 +1187,21 @@ class SmartTradingBot:
         if sl_distance <= 0:
             sl_distance = entry_price * 0.005 # Fallback 0.5% SL
             
-        min_lot, max_lot = 0.01, 0.10  # Universally bound lot sizes between 0.01 and 0.10 lots
         if self.SYMBOL == "XAUUSD":
             contract_size = 100.0
+            min_lot, max_lot = 0.01, 0.05
             pips_or_dist = sl_distance
         elif self.SYMBOL == "BTCUSD":
             contract_size = 1.0
+            min_lot, max_lot = 0.01, 0.02  # Hard cap at 0.02 lot for BTC to protect margin & capital!
             pips_or_dist = sl_distance
         elif "JPY" in self.SYMBOL or "CHF" in self.SYMBOL or "CAD" in self.SYMBOL:
             contract_size = 100000.0
+            min_lot, max_lot = 0.01, 0.20
             pips_or_dist = sl_distance / entry_price
         else:
             contract_size = 100000.0
+            min_lot, max_lot = 0.01, 0.20
             pips_or_dist = sl_distance
 
         raw_lot = risk_dollars / (pips_or_dist * contract_size + 1e-9)
@@ -1777,48 +1780,18 @@ class SmartTradingBot:
                 candidate_trade._partial_tp_pct = None
 
             # Phase 1: Tag with strategy attribution for DB & ML
-            candidate_trade.strategy_name = strategy.name
+            strat_tag = getattr(trade_signal, 'rule_name', None) or f"{strategy.name}-{self.SYMBOL}"
+            candidate_trade.strategy_name = strat_tag
             candidate_trade.signal_confidence = round(rr_ratio, 3)
             candidate_trade.trading_session = current_session
-            candidate_trade.market_regime = getattr(self, '_last_market_regime', 'UNKNOWN')
+            candidate_trade.market_regime = getattr(self, '_last_market_regime', 'NORMAL')
             signals.append(candidate_trade)
             
         signals.sort(key=lambda x: x.signal_confidence, reverse=True)
         return signals
 
 
-    def check_entry_spacing(self, trade: TradeRecord) -> bool:
-        """Enforces a minimum entry price distance (1.5x ATR) from any existing open positions of the same direction."""
-        positions = mt5.positions_get(symbol=self.SYMBOL)
-        if not positions:
-            return True
-            
-        atr = self.get_latest_atr()
-        if atr is None or atr <= 0:
-            logger.warning("Could not calculate ATR for entry spacing. Proceeding with caution.")
-            return True
-            
-        spacing_threshold = 1.5 * atr
-        proposed_dir = trade.signal  # 'BUY' or 'SELL'
-        proposed_price = trade.entry_price
-        
-        for pos in positions:
-            pos_dir = 'BUY' if pos.type == mt5.POSITION_TYPE_BUY else 'SELL'
-            if pos_dir != proposed_dir:
-                continue
-                
-            distance = abs(proposed_price - pos.price_open)
-            if distance < spacing_threshold:
-                logger.info(f"🚫 [ENTRY SPACING VETO] proposed {proposed_dir} at {proposed_price:.2f} is too close to ticket {pos.ticket} entry ({pos.price_open:.2f}). Distance: {distance:.2f}, Needs >= {spacing_threshold:.2f} (1.5x ATR). Skipping trade.")
-                return False
-                
-        return True
-
     def place_trade(self, trade: TradeRecord):
-        # Dynamic Entry Spacing Filter (prevents position clustering)
-        if not self.check_entry_spacing(trade):
-            return False
-
         logger.info(f"Placing trade {trade.signal} at price {trade.entry_price} with lot size {trade.lot_size}")
         # Safety: re-check market is open before sending order
         if not self.is_market_open():
@@ -2059,7 +2032,8 @@ class SmartTradingBot:
                 break
             if self.place_trade(trade):
                 # Register cooldown only on successful placement
-                self.last_strategy_entry_time[trade._rule_name] = datetime.datetime.utcnow()
+                strat_name = getattr(trade, 'strategy_name', self.SYMBOL)
+                self.last_strategy_entry_time[strat_name] = datetime.datetime.utcnow()
                 self.json_mgr.update_account_data_from_trade(trade)
                 placed += 1
                 logger.info(f"🟢 Placed trade #{placed}/{trades_to_place}: [{trade.strategy_name}] {trade.signal} {self.SYMBOL}")

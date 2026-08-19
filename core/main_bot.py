@@ -185,6 +185,52 @@ PARAMETER_GRID = {
     'rsi_periods': [12, 14, 16, 18, 20]
 }
 
+# ─── MINIMUM PROFIT GATE SYSTEM ─────────────────────────────────────────────
+# Prevents stacking multiple trades on the same pair when existing position
+# has not moved far enough to justify another entry.
+# Gate = max(PROFIT_GATE_EQUITY_PCT × equity,  spread_cost × PROFIT_GATE_SPREAD_MULT)
+# Ensures every extra slot costs the market a real, proportional proof-of-profit.
+PROFIT_GATE_EQUITY_PCT   = 0.005   # 0.5% of equity must be unrealised P&L before 2nd trade
+PROFIT_GATE_SPREAD_MULT  = 3.0     # gate is at least 3× round-trip spread cost
+PROFIT_GATE_ENABLED      = True    # set False to disable entirely (not recommended)
+
+# Per-symbol override table (USD): hard floor regardless of account size.
+# Values chosen to always beat 2× spread + commission on each instrument.
+PROFIT_GATE_FLOOR_USD = {
+    # ── Forex Majors ──────────────────────────────────────────
+    "EURUSD":  3.0,
+    "GBPUSD":  3.0,
+    "USDJPY":  3.0,
+    "USDCAD":  3.0,
+    "USDCHF":  3.0,
+    "AUDUSD":  3.0,
+    "NZDUSD":  3.0,
+    # ── Forex Crosses ─────────────────────────────────────────
+    "EURGBP":  4.0,
+    "EURJPY":  4.0,
+    "GBPJPY":  5.0,
+    "GBPCAD":  5.0,
+    "AUDCAD":  4.0,
+    "AUDNZD":  4.0,
+    "CADJPY":  4.0,
+    # ── Metals / Energy ───────────────────────────────────────
+    "XAUUSD": 15.0,   # gold pip-value is large; 15 USD = ~1.5 pts movement
+    "XAGUSD":  8.0,
+    "XTIUSD":  5.0,   # crude oil
+    "XBRUSD":  5.0,   # brent oil
+    # ── Crypto ────────────────────────────────────────────────
+    "BTCUSD": 10.0,
+    "ETHUSD":  6.0,
+    "LTCUSD":  4.0,
+    # ── Indices ───────────────────────────────────────────────
+    "US30":   20.0,
+    "US500":  15.0,
+    "NAS100": 20.0,
+    "GER40":  15.0,
+    "UK100":  15.0,
+}
+# ─────────────────────────────────────────────────────────────────────────────
+
 @dataclass
 class TradeRecord:
     timestamp: str
@@ -1978,6 +2024,64 @@ class SmartTradingBot:
     def check_open_trades(self):
         pass
 
+    # ─── MINIMUM PROFIT GATE ─────────────────────────────────────────────────
+
+    def get_profit_gate_usd(self) -> float:
+        """Calculate the minimum unrealised P&L (in USD) required on an existing
+        position before the bot is allowed to open another trade on the SAME symbol.
+
+        Formula:
+            gate = max(
+                PROFIT_GATE_EQUITY_PCT × account_equity,   # % of account
+                spread_cost × PROFIT_GATE_SPREAD_MULT,      # covers spread/commission
+                PROFIT_GATE_FLOOR_USD[symbol]               # instrument hard floor
+            )
+
+        Scaling examples (GBPUSD, typical 1-pip spread = ~$1 on 0.01 lot):
+            $1 000 equity →  max($5.00, $3.00, $3.00) = $5.00  (≈ 5 pips)
+            $5 000 equity →  max($25.00, $3.00, $3.00) = $25.00  (≈ 25 pips)
+            $10 000 equity → max($50.00, $3.00, $3.00) = $50.00  (≈ 50 pips)
+        """
+        account_info = mt5.account_info()
+        equity = account_info.equity if account_info and account_info.equity > 0 else 1000.0
+
+        # ① Equity-percentage gate
+        equity_gate = equity * PROFIT_GATE_EQUITY_PCT
+
+        # ② Spread-cost gate — 3× round-trip spread so commission is always covered
+        spread = self.get_spread()
+        pip_value = self.config.get("pip_value", 0.0001)
+        spread_cost = spread / pip_value * 10.0  # rough USD cost for 0.01 lot
+        spread_gate = spread_cost * PROFIT_GATE_SPREAD_MULT
+
+        # ③ Instrument hard floor
+        floor = PROFIT_GATE_FLOOR_USD.get(self.SYMBOL, 5.0)
+
+        gate = max(equity_gate, spread_gate, floor)
+        return round(gate, 2)
+
+    def check_profit_gate(self) -> tuple:
+        """Return (allowed: bool, gate_usd: float, current_pl: float).
+
+        allowed = True  → no open position on this symbol, OR existing P&L ≥ gate
+        allowed = False → existing position P&L is below the gate; block new entry
+        """
+        if not PROFIT_GATE_ENABLED:
+            return True, 0.0, 0.0
+
+        positions = mt5.positions_get(symbol=self.SYMBOL)
+        if not positions:
+            # No open position → always allow new entry
+            return True, 0.0, 0.0
+
+        # Sum the unrealised P&L of ALL open positions on this symbol
+        current_pl = sum(p.profit for p in positions)
+        gate_usd   = self.get_profit_gate_usd()
+
+        allowed = current_pl >= gate_usd
+        return allowed, gate_usd, current_pl
+    # ─────────────────────────────────────────────────────────────────────────
+
     def run_iteration(self):
         MAX_SIGNALS_PER_CYCLE = 3  # Phase 4: Place up to 3 best signals per cycle
         logger.info(f"🔄 Starting trading iteration for symbol {self.SYMBOL}...")
@@ -2000,6 +2104,16 @@ class SmartTradingBot:
 
         slots_available = MAX_OPEN_TRADES - num_positions
         trades_to_place = min(MAX_SIGNALS_PER_CYCLE, slots_available)
+
+        # ── Profit Gate: block new entry if existing P&L too low ─────────────
+        gate_allowed, gate_usd, current_pl = self.check_profit_gate()
+        if not gate_allowed:
+            logger.info(
+                f"🚫 [PROFIT GATE] {self.SYMBOL}: existing P&L ${current_pl:.2f} "
+                f"< required ${gate_usd:.2f}. New entry blocked — "
+                f"waiting for existing position to reach profit threshold."
+            )
+            return
 
         # --- Layer 1: JSON engine (mined ML rules) ---
         json_trade = self.generate_signal_with_ai()
@@ -2085,13 +2199,17 @@ class SmartTradingBot:
         logger.info("=" * 60)
 
 def run_continuous_both(bots, weekend_btc_only=False):
-    logger.info("🔄 Starting continuous multi-asset trading mode for BOTH BTCUSD & XAUUSD...")
+    num = len(bots)
+    symbols = [b.SYMBOL for b in bots]
+    logger.info(f"🔄 Starting continuous multi-asset trading mode for {num} symbols: {symbols}")
     if weekend_btc_only:
-        logger.info("ℹ️ Weekend BTCUSD-only mode is active. XAUUSD will automatically resume on Monday UTC.")
+        logger.info("ℹ️ Weekend BTCUSD-only mode is active. All non-BTC symbols paused until Monday UTC.")
     logger.info("💡 Each market is checked independently — closed markets are skipped automatically.")
+    logger.info(f"⚙️ Global slot cap: {MAX_OPEN_TRADES} | Per-symbol cap: 2 | Profit Gate: ENABLED")
     for bot in bots:
         bot.initialize_ai_learning()
         bot.show_performance_stats()
+
     try:
         while True:
             logger.info("\n⏳ Running multi-asset iteration...")
@@ -2132,7 +2250,9 @@ def run_continuous_both(bots, weekend_btc_only=False):
                 all_pos = mt5.positions_get()
                 num_positions = len(all_pos) if all_pos else 0
                 symbol_positions = [p for p in (all_pos or []) if p.symbol == bot.SYMBOL]
-                MAX_PER_SYMBOL = 3  # Dedicated per-symbol cap so BTCUSD can never starve XAUUSD!
+                # ── Per-symbol cap: max 2 trades per pair so no single pair hogs all slots
+                # (was 3 — caused GBPUSD/USDCAD to consume all 6 global slots)
+                MAX_PER_SYMBOL = 2
 
                 if num_positions >= MAX_OPEN_TRADES:
                     logger.info(f"⛔ Max global open trades ({MAX_OPEN_TRADES}) reached across account. Blocking new entries for {bot.SYMBOL}.")
@@ -2144,6 +2264,7 @@ def run_continuous_both(bots, weekend_btc_only=False):
                 bot.run_iteration()
 
             logger.info("⏲ Waiting 30 seconds before next iteration")
+
             time.sleep(30)
     except KeyboardInterrupt:
         logger.info("🛑 Stopping multi-asset bot...")

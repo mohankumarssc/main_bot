@@ -2,28 +2,65 @@
 
 ## Session Summary
 - **Date:** 2026-08-21
-- **Status:** Active — Config & IDE Setup Day
+- **Day:** Friday
+- **Phase:** Investigation & Improvement Phase (Aug 2026)
+- **Session Type:** IDE configuration, workspace AI routing setup, strategy analysis
+- **Bot Status:** Running — Multi-asset live mode (ALL portfolio)
 
-## Work Done Today
-- Fixed `data/live/optimized_config.json` — added missing antigravity IDE provider settings
-- Created `.vscode/settings.json` for workspace-level AI provider routing to `https://agentrouter.org`
-- Created `.cursorrules` for Cursor IDE compatibility with `claude-fable-5` model
-- Investigated forex strategy custom plugin `forex_swing_strategy.py` for one-sided bias
-- Documented root causes: all 3 issues confirmed — bias, XAUUSD silence, tight SL
-- Created `scripts/check_strat_attrs.py` — strategy attribute checker
-- Created `scripts/count_deals_per_day.py` — MT5 deal frequency analysis
+## Trading Activity (Real Data from DB)
+| Metric | Value |
+|--------|-------|
+| Trades Closed | 0 |
+| Wins | 0 |
+| Losses | 0 |
+| Win Rate | 0.0% |
+| Net P&L (after commission) | $0.00 (no closed trades) |
+| Est. Account Balance | ~$862 |
+| Active Symbols Today | GBPUSD, USDCAD |
 
-## Files Modified
-- `.vscode/settings.json` (new)
-- `.cursorrules` (new)
-- `scripts/check_strat_attrs.py` (new)
-- `scripts/count_deals_per_day.py` (new)
+No trades closed today. Bot in monitoring / analysis mode.
 
-## Key Decisions
-- **No live code changes** until full bidirectional fix is ready and tested
-- XAUUSD quick fix identified: change `gemini_risk_level` from `MEDIUM` → `LOW_RISK`
-- Confirmed `ForexSwingStrategy` needs mirrored SELL logic for GBPUSD/USDCAD/EURUSD
+## Active Strategy Summary
+| Symbol | Strategies | Direction | Regime |
+|--------|-----------|-----------|--------|
+| GBPUSD | 6 JSON + 1 Plugin | BUY-only ⚠️ | RANGE |
+| USDCAD | 6 JSON + 1 Plugin | BUY-only ⚠️ | RANGE |
+| EURUSD | 4 JSON + 1 Plugin | BUY-only ⚠️ | TREND |
+| AUDUSD | 3 JSON + 1 Plugin | SELL-only ⚠️ | RANGE |
+| USDCHF | 3 JSON + 1 Plugin | SELL-only ⚠️ | RANGE |
+| NZDUSD | 5 JSON + 1 Plugin | Mixed | RANGE |
+| USDJPY | 4 JSON + 1 Plugin | BUY-only ⚠️ | RANGE |
+| XAUUSD | 1 JSON + 2 Plugins | LONG only | TREND |
+| BTCUSD | 2 JSON + 1 Plugin | LONG only | TREND_LOW_VOL |
 
-## Bot Performance
-- Bot running continuously on GBPUSD, USDCAD (primary active pairs)
-- Monitoring only — no new trades entered today
+> ⚠️ **Known Issue:** One-sided strategy bias affects 8 of 9 symbols. Fix in progress.
+
+
+## Known Issues (Under Investigation)
+1. **One-sided bias** — All Forex pairs lack SELL or BUY counterpart strategies
+2. **XAUUSD silence** — `gemini_risk_level=MEDIUM` locks out 10 of 11 strategies  
+3. **SL too tight** — 0.75× ATR default stops out trades on normal market noise
+4. **BTCUSD AMT Model 1** — 20.7% win rate, structurally unprofitable (marked for removal)
+5. **Commission drag** — SL too close means commission eats profit on BE trades
+
+
+## Pending Code Changes (Approved — Not Yet Live)
+- [ ] Add SELL strategies for GBPUSD, USDCAD, EURUSD
+- [ ] Add BUY strategies for AUDUSD, USDCHF  
+- [ ] Fix XAUUSD: change `gemini_risk_level` MEDIUM → LOW_RISK
+- [ ] Increase ATR SL multiplier: 0.75× → 1.5× across all JSON strategies
+- [ ] Move breakeven trigger: 1.2× → 2.0× ATR
+- [ ] Disable BTCUSD AMT_MODEL1 (20.7% win rate)
+
+## Bot Configuration
+- **Portfolio:** ALL (BTCUSD, XAUUSD, GBPUSD, USDCAD, EURUSD, AUDUSD, USDJPY, NZDUSD, USDCHF)
+- **Max Open Trades:** 6 global / 2 per symbol
+- **Profit Gate:** ENABLED — prevents stacking on same pair
+- **Breakeven Trigger:** 1.2× ATR (upgrade to 2.0× pending)
+- **ATR SL Multiplier:** 0.75× (upgrade to 1.5× pending)
+- **Weekend Mode:** BTCUSD-only Sat/Sun
+
+## Tomorrow's Plan
+- Continue live monitoring
+- Review any newly closed trades
+- Check regime router classification for all symbols

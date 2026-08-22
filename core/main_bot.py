@@ -2114,7 +2114,6 @@ class SmartTradingBot:
                 f"waiting for existing position to reach profit threshold."
             )
             return
-
         # --- Layer 1: JSON engine (mined ML rules) ---
         json_trade = self.generate_signal_with_ai()
         if json_trade:

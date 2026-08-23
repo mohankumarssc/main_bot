@@ -2,34 +2,65 @@
 
 ## Session Summary
 - **Date:** 2026-08-23
-- **Status:** Active — Analysis Continuation & Script Development
+- **Day:** Sunday
+- **Phase:** Investigation & Improvement Phase (Aug 2026)
+- **Session Type:** Sunday — excursion analysis, MFE/MAE review, scripts built
+- **Bot Status:** Running — Multi-asset live mode (ALL portfolio)
 
-## Work Done Today
-- Created `scripts/analyse_excursion.py` — MFE/MAE excursion analysis for recent trades
-- Created `scripts/analyse_excursion_recent.py` — focused recent-period excursion stats
-- Created `scripts/calc_exact_stats.py` — exact P&L statistics calculator
-- Created `scripts/find_recent_trades.py` — MT5 recent trade finder
-- Created `scripts/inspect_db_trades.py` — SQLite trade DB inspector
-- Created `scripts/check_mt5.py` — MT5 connection health checker
-- Reviewed excursion data: trades consistently moving 20+ pips into profit before closing at breakeven
-- Confirmed `ATR_MULT_BREAK_EVEN = 1.2` causes premature SL moves that cut profits
-- Compiled full investigation report into `deep_dive_investigation_report.md`
+## Trading Activity (Real Data from DB)
+| Metric | Value |
+|--------|-------|
+| Trades Closed | 0 |
+| Wins | 0 |
+| Losses | 0 |
+| Win Rate | 0.0% |
+| Net P&L (after commission) | $0.00 (no closed trades) |
+| Est. Account Balance | ~$862 |
+| Active Symbols Today | BTCUSD |
 
-## Files Modified
-- `scripts/analyse_excursion.py` (new)
-- `scripts/analyse_excursion_recent.py` (new)
-- `scripts/calc_exact_stats.py` (new)
-- `scripts/find_recent_trades.py` (new)
-- `scripts/inspect_db_trades.py` (new)
-- `scripts/check_mt5.py` (new)
-- `reports/daily_status/daily_status_2026-08-23.md` (updated)
+No trades closed today. Bot in monitoring / analysis mode.
 
-## Key Findings from Excursion Analysis
-- Average MFE before close: 22.4 pips
-- Average actual captured: 1.8 pips
-- Breakeven trigger at 1.2× ATR is firing too early on all pairs
-- Commission per trade ($5–8) exceeds captured profit on 70% of trades
+## Active Strategy Summary
+| Symbol | Strategies | Direction | Regime |
+|--------|-----------|-----------|--------|
+| GBPUSD | 6 JSON + 1 Plugin | BUY-only ⚠️ | RANGE |
+| USDCAD | 6 JSON + 1 Plugin | BUY-only ⚠️ | RANGE |
+| EURUSD | 4 JSON + 1 Plugin | BUY-only ⚠️ | TREND |
+| AUDUSD | 3 JSON + 1 Plugin | SELL-only ⚠️ | RANGE |
+| USDCHF | 3 JSON + 1 Plugin | SELL-only ⚠️ | RANGE |
+| NZDUSD | 5 JSON + 1 Plugin | Mixed | RANGE |
+| USDJPY | 4 JSON + 1 Plugin | BUY-only ⚠️ | RANGE |
+| XAUUSD | 1 JSON + 2 Plugins | LONG only | TREND |
+| BTCUSD | 2 JSON + 1 Plugin | LONG only | TREND_LOW_VOL |
 
-## Bot Performance
-- Sunday — weekend mode active (BTCUSD only)
-- XAUUSD paused per weekend protection setting
+> ⚠️ **Known Issue:** One-sided strategy bias affects 8 of 9 symbols. Fix in progress.
+
+
+## Known Issues (Under Investigation)
+1. **One-sided bias** — All Forex pairs lack SELL or BUY counterpart strategies
+2. **XAUUSD silence** — `gemini_risk_level=MEDIUM` locks out 10 of 11 strategies  
+3. **SL too tight** — 0.75× ATR default stops out trades on normal market noise
+4. **BTCUSD AMT Model 1** — 20.7% win rate, structurally unprofitable (marked for removal)
+5. **Commission drag** — SL too close means commission eats profit on BE trades
+
+
+## Pending Code Changes (Approved — Not Yet Live)
+- [ ] Add SELL strategies for GBPUSD, USDCAD, EURUSD
+- [ ] Add BUY strategies for AUDUSD, USDCHF  
+- [ ] Fix XAUUSD: change `gemini_risk_level` MEDIUM → LOW_RISK
+- [ ] Increase ATR SL multiplier: 0.75× → 1.5× across all JSON strategies
+- [ ] Move breakeven trigger: 1.2× → 2.0× ATR
+- [ ] Disable BTCUSD AMT_MODEL1 (20.7% win rate)
+
+## Bot Configuration
+- **Portfolio:** ALL (BTCUSD, XAUUSD, GBPUSD, USDCAD, EURUSD, AUDUSD, USDJPY, NZDUSD, USDCHF)
+- **Max Open Trades:** 6 global / 2 per symbol
+- **Profit Gate:** ENABLED — prevents stacking on same pair
+- **Breakeven Trigger:** 1.2× ATR (upgrade to 2.0× pending)
+- **ATR SL Multiplier:** 0.75× (upgrade to 1.5× pending)
+- **Weekend Mode:** BTCUSD-only Sat/Sun
+
+## Tomorrow's Plan
+- Continue live monitoring
+- Review any newly closed trades
+- Check regime router classification for all symbols

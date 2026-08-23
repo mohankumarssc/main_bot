@@ -1,32 +1,37 @@
-# Daily Bot Status — 2026-08-24 (Sunday)
+# Daily Bot Status — 2026-08-24 (Monday)
 
 ## Session Summary
 - **Date:** 2026-08-24
-- **Status:** Active — GitHub Sync & Maintenance Day
+- **Day:** Monday
+- **Session Type:** Monitoring / No Code Changes
+- **Opening Note:** End of day review.
 
-## Work Done Today
-- Backfilled missing daily status reports for Aug 20, 21, 23
-- Pushed all pending commits to GitHub (`origin/main`)
-- Confirmed `.vscode/settings.json` and `.cursorrules` are committed to repo
-- Verified workspace AI provider routing to `https://agentrouter.org` with `claude-fable-5`
-- Reviewed strategy routing simulation scripts added this week
-- Confirmed git history is clean and up to date
+## Trading Activity
+| Metric | Value |
+|--------|-------|
+| Trades Closed Today | 0 |
+| Wins | 0 |
+| Losses | 0 |
+| Win Rate | 0.0% |
+| Net P&L | $0.00 |
+| Active Symbols | None |
 
-## Files Modified
-- `reports/daily_status/daily_status_2026-08-20.md` (new)
-- `reports/daily_status/daily_status_2026-08-21.md` (new)
-- `reports/daily_status/daily_status_2026-08-23.md` (updated)
-- `reports/daily_status/daily_status_2026-08-24.md` (new)
-- `.vscode/settings.json` (new — workspace AI provider config)
-- `.cursorrules` (new — Cursor IDE config)
+Routine session.
 
-## Pending Actions
-- [ ] Implement bidirectional SELL strategies for GBPUSD/USDCAD/EURUSD
-- [ ] Fix XAUUSD routing: change gemini_risk_level MEDIUM → LOW_RISK
-- [ ] Disable BTCUSD AMT_MODEL1 (20.7% win rate)
-- [ ] Increase ATR SL multiplier from 0.75× → 1.5× across all JSON strategies
-- [ ] Move breakeven trigger from 1.2× → 2.0× ATR
+## Files Changed Today
+- No code changes — monitoring/analysis only
 
-## Bot Performance
-- Sunday — weekend mode, BTCUSD only
-- Monitoring active, no new Forex positions this weekend
+**Summary:** 0 Python · 0 Markdown · 0 JSON files changed.
+
+> ⚠️ **Pending fix:** USDJPY, USDCHF, USDCAD, GBPUSD, AUDUSD, EURUSD still BUY-only — SELL strategy addition in progress.
+
+## Strategy Overview
+- Total configured strategies: 55
+- Symbols covered: BTCUSD, XAUUSD, USDJPY, USDCHF, USDCAD, GBPUSD, AUDUSD, NZDUSD, EURUSD
+- Symbols with BUY-only coverage: 6 ⚠️
+
+## Notes
+- Bot running continuously in multi-asset mode (ALL portfolio)
+- Profit Gate system: ENABLED
+- Breakeven trigger: 1.2× ATR (scheduled upgrade to 2.0× ATR)
+- Weekend: BTCUSD-only mode active on Sat/Sun

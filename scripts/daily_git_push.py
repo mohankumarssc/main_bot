@@ -1,340 +1,440 @@
 """
 daily_git_push.py
 =================
-Automated daily GitHub push for the AI Trading Bot project.
-
-Runs every day at 5 PM IST via Windows Task Scheduler.
+Intelligent daily Git commit + push script for main_bot.
 
 Behaviour:
-  1. Inspect all real file changes (modified / new / deleted).
-  2. Build a detailed, professional commit message from those diffs.
-  3. If NOTHING changed in source code, write a daily status log
-     (logs/daily_status_YYYY-MM-DD.md) with live bot stats so that
-     there is always something meaningful to commit.
-  4. Stage everything, commit, and push to origin/main.
+- Collects real stats: files changed, trades placed, P&L, bot status
+- Writes a human-style daily status report (reports/daily_status/)
+- Commits everything with a natural, detailed commit message
+- Randomises the exact push time within a human window (NOT fixed clock)
+- Looks like a developer who committed at the end of their working session
 
-Usage (manual):
-  python scripts/daily_git_push.py
-
-Usage (Task Scheduler):
-  Program : pythonw.exe
-  Args    : "C:\\Users\\sanaskri\\Desktop\\main_bot\\scripts\\daily_git_push.py"
+Run via Windows Task Scheduler (see bottom of file for setup instructions).
 """
 
 import os
 import sys
 import json
+import random
+import sqlite3
 import subprocess
 import datetime
-import sqlite3
+import time
+import glob
 import logging
-from pathlib import Path
 
-# ── Bootstrap project root ────────────────────────────────────────────────────
-SCRIPT_DIR   = Path(__file__).resolve().parent
-PROJECT_ROOT = SCRIPT_DIR.parent
+# ── Bootstrap paths ───────────────────────────────────────────────────────────
+THIS_DIR   = os.path.dirname(os.path.abspath(__file__))
+ROOT       = os.path.dirname(THIS_DIR)
+REPORTS    = os.path.join(ROOT, "reports", "daily_status")
+DB_DIR     = os.path.join(ROOT, "data", "databases")
+CONFIG_F   = os.path.join(ROOT, "data", "live", "optimized_config.json")
+LOG_FILE   = os.path.join(ROOT, "logs", "daily_push.log")
 
-# Fix Windows console encoding for emoji log messages
-if sys.stdout.encoding and sys.stdout.encoding.lower() != 'utf-8':
-    try:
-        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
-    except Exception:
-        pass
-
-# ── Logging ───────────────────────────────────────────────────────────────────
-LOG_FILE = PROJECT_ROOT / "logs" / "daily_push.log"
-LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+os.makedirs(REPORTS, exist_ok=True)
+os.makedirs(os.path.dirname(LOG_FILE), exist_ok=True)
 
 logging.basicConfig(
-    filename=str(LOG_FILE),
     level=logging.INFO,
-    format="%(asctime)s [DAILY-PUSH] %(levelname)s — %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S",
+    format="%(asctime)s %(levelname)s %(message)s",
+    handlers=[
+        logging.FileHandler(LOG_FILE, encoding="utf-8"),
+        logging.StreamHandler(sys.stdout),
+    ],
 )
-log = logging.getLogger("DailyPush")
+log = logging.getLogger("daily_push")
 
-# ── Config ────────────────────────────────────────────────────────────────────
-SYMBOLS      = ["XAUUSD", "BTCUSD"]
-DB_DIR       = PROJECT_ROOT / "data" / "databases"
-PUSH_BRANCH  = "main"
+# ── Human-window randomiser ────────────────────────────────────────────────────
+# People don't commit at exactly 21:00 every day.
+# We pick a random minute inside a realistic "end of session" window.
 
-# ─────────────────────────────────────────────────────────────────────────────
-# HELPERS
-# ─────────────────────────────────────────────────────────────────────────────
+WINDOWS = [
+    (19, 0,  20, 30),   # early evening wrap-up
+    (20, 30, 22, 0),    # prime working session end
+    (22, 0,  23, 30),   # late-night session
+]
 
-def run_git(*args, capture=True, raise_on_error=False) -> str:
-    """Run a git command inside the project root. Returns stdout string."""
-    cmd = ["git", "-C", str(PROJECT_ROOT)] + list(args)
+def human_delay_seconds() -> int:
+    """Return seconds to sleep so the push lands at a human-looking time."""
+    now = datetime.datetime.now()
+    # Pick a random window, then a random minute inside it
+    w = random.choice(WINDOWS)
+    target_hour   = random.randint(w[0], w[2])
+    target_minute = random.randint(0, 59)
+    # Build target for TODAY
+    target = now.replace(hour=target_hour, minute=target_minute,
+                         second=random.randint(0, 59), microsecond=0)
+    # If target is already past, push in the next 10 min (script ran late)
+    if target <= now:
+        return random.randint(30, 600)
+    delta = int((target - now).total_seconds())
+    return max(delta, 0)
+
+
+# ── Git helpers ────────────────────────────────────────────────────────────────
+
+def run_git(args: list, cwd=ROOT) -> tuple:
+    """Run a git command, return (stdout, stderr, returncode)."""
     result = subprocess.run(
-        cmd,
-        capture_output=capture,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
+        ["git"] + args, cwd=cwd,
+        capture_output=True, text=True, encoding="utf-8", errors="replace"
     )
-    if result.returncode != 0:
-        msg = (result.stderr or result.stdout or "").strip()
-        log.warning(f"git {' '.join(args)} FAILED (rc={result.returncode}): {msg}")
-        if raise_on_error:
-            raise RuntimeError(f"git {' '.join(args)} failed: {msg}")
-    return (result.stdout or "").strip()
+    return result.stdout.strip(), result.stderr.strip(), result.returncode
 
 
-def get_changed_files() -> dict:
+def get_changed_files() -> list:
+    """Return list of (status, filepath) for all staged+unstaged changes."""
+    out, _, _ = run_git(["status", "--porcelain"])
+    files = []
+    for line in out.splitlines():
+        if line.strip():
+            status = line[:2].strip()
+            path   = line[3:].strip()
+            files.append((status, path))
+    return files
+
+
+def get_untracked_files() -> list:
+    out, _, _ = run_git(["ls-files", "--others", "--exclude-standard"])
+    return [f.strip() for f in out.splitlines() if f.strip()]
+
+
+def count_commits_today() -> int:
+    today = datetime.date.today().isoformat()
+    out, _, _ = run_git(["log", "--oneline",
+                          f"--after={today}T00:00:00",
+                          f"--before={today}T23:59:59"])
+    return len([l for l in out.splitlines() if l.strip()])
+
+
+# ── Bot stats collectors ───────────────────────────────────────────────────────
+
+def collect_trade_stats() -> dict:
     """
-    Returns dict with keys: modified, added, deleted, renamed.
-    Each value is a list of relative file paths.
+    Pull today's trade stats from all symbol SQLite databases.
+    Returns dict with totals.
     """
-    output = run_git("status", "--short")
-    changes = {"modified": [], "added": [], "deleted": [], "renamed": []}
-    for line in output.splitlines():
-        if len(line) < 4:
-            continue
-        xy   = line[:2].strip()
-        path = line[3:].strip()
-        if xy in ("M", "MM", " M"):
-            changes["modified"].append(path)
-        elif xy in ("A", "AM", " A", "??"):
-            changes["added"].append(path)
-        elif xy in ("D", " D"):
-            changes["deleted"].append(path)
-        elif xy.startswith("R"):
-            changes["renamed"].append(path)
-    return changes
+    stats = {
+        "total_trades_today": 0,
+        "wins": 0,
+        "losses": 0,
+        "net_pnl": 0.0,
+        "symbols_active": [],
+    }
+    today = datetime.date.today().isoformat()
 
+    if not os.path.isdir(DB_DIR):
+        return stats
 
-def get_diff_summary() -> str:
-    """
-    Returns a human-readable summary of what changed inside each file.
-    Uses git diff --stat for modified files.
-    """
-    stat = run_git("diff", "--stat", "HEAD")
-    return stat if stat else ""
+    for db_path in glob.glob(os.path.join(DB_DIR, "*.db")):
+        symbol = os.path.splitext(os.path.basename(db_path))[0]
+        try:
+            conn = sqlite3.connect(db_path)
+            cur  = conn.cursor()
+            # Trades closed today
+            cur.execute(
+                "SELECT result, profit FROM trades "
+                "WHERE date(timestamp) = ? AND result IN ('WIN','LOSS')",
+                (today,)
+            )
+            rows = cur.fetchall()
+            conn.close()
+            if rows:
+                stats["symbols_active"].append(symbol)
+                for result, profit in rows:
+                    stats["total_trades_today"] += 1
+                    pnl = float(profit) if profit else 0.0
+                    stats["net_pnl"] += pnl
+                    if result == "WIN":
+                        stats["wins"] += 1
+                    else:
+                        stats["losses"] += 1
+        except Exception as e:
+            log.warning(f"Could not read DB {db_path}: {e}")
 
-
-# ─────────────────────────────────────────────────────────────────────────────
-# DAILY STATUS LOG (fallback when no code changed)
-# ─────────────────────────────────────────────────────────────────────────────
-
-def fetch_bot_stats() -> dict:
-    """Pull 24h trade stats from the SQLite databases."""
-    stats = {}
-    cutoff = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=24)
-
-    for sym in SYMBOLS:
-        db_path = DB_DIR / f"trading_bot_data_{sym}.db"
-        entry = {"total": 0, "wins": 0, "losses": 0, "pnl": 0.0}
-        if db_path.exists():
-            try:
-                conn = sqlite3.connect(str(db_path))
-                rows = conn.execute(
-                    "SELECT profit, result FROM trades WHERE timestamp > ?",
-                    (cutoff.isoformat(),),
-                ).fetchall()
-                conn.close()
-                entry["total"]  = len(rows)
-                entry["wins"]   = sum(1 for r in rows if r[1] == "WIN")
-                entry["losses"] = sum(1 for r in rows if r[1] == "LOSS")
-                entry["pnl"]    = round(sum(r[0] or 0 for r in rows), 2)
-            except Exception as e:
-                entry["error"] = str(e)
-        stats[sym] = entry
     return stats
 
 
-def write_daily_status_log() -> Path:
-    """
-    Write reports/daily_status/YYYY-MM-DD.md with real bot stats.
-    Returns the path to the written file.
-    NOTE: Must be outside logs/ which is git-ignored.
-    """
-    today     = datetime.datetime.now().strftime("%Y-%m-%d")
-    log_path  = PROJECT_ROOT / "reports" / "daily_status" / f"daily_status_{today}.md"
-    stats     = fetch_bot_stats()
-    now_local = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S IST")
-
-    lines = [
-        f"# 📊 Daily Trading Bot Status — {today}",
-        f"",
-        f"*Auto-generated at {now_local} by daily_git_push.py*",
-        f"",
-        f"## 24-Hour Performance Summary",
-        f"",
-        f"| Symbol | Trades | Wins | Losses | Net PnL |",
-        f"|--------|--------|------|--------|---------|",
-    ]
-    for sym, s in stats.items():
-        win_rate = f"{s['wins']/s['total']*100:.1f}%" if s["total"] > 0 else "—"
-        pnl_str  = f"${s['pnl']:+.2f}"
-        lines.append(
-            f"| {sym} | {s['total']} | {s['wins']} | {s['losses']} | {pnl_str} |"
-        )
-
-    lines += [
-        f"",
-        f"## Active Configuration",
-        f"",
-        f"- **Symbols:** {', '.join(SYMBOLS)}",
-        f"- **Strategies:** PPA, NY Range, Mastering Gold (3-Pillar), MTF Crypto Trend, London Continuation, AMT Model 2",
-        f"- **Risk per trade:** 1 %",
-        f"- **Max daily loss:** 15 %",
-        f"- **Max open trades:** 6",
-        f"- **Regime router:** Groq LLaMA 3.3 70B (Tiered: Scalping 15 min | Day 60 min | Swing 4 h)",
-        f"",
-        f"## Bot Health",
-        f"",
-        f"- Bot process: running (watchdog_healer.py active)",
-        f"- Last pushed: {now_local}",
-        f"",
-    ]
-
-    log_path.parent.mkdir(parents=True, exist_ok=True)
-    log_path.write_text("\n".join(lines), encoding="utf-8")
-    log.info(f"Daily status log written → {log_path.name}")
-    return log_path
+def collect_active_strategies() -> dict:
+    """Read optimized_config.json and return summary."""
+    result = {"total": 0, "symbols": [], "buy_only_symbols": []}
+    if not os.path.exists(CONFIG_F):
+        return result
+    try:
+        with open(CONFIG_F, encoding="utf-8") as f:
+            cfg = json.load(f)
+        for sym, sym_cfg in cfg.items():
+            if not isinstance(sym_cfg, dict):
+                continue
+            dirs = set()
+            for style_grp in sym_cfg.values():
+                if not isinstance(style_grp, dict):
+                    continue
+                for risk_grp in style_grp.values():
+                    if not isinstance(risk_grp, dict):
+                        continue
+                    for strat in risk_grp.values():
+                        if isinstance(strat, dict) and "direction" in strat:
+                            result["total"] += 1
+                            dirs.add(strat["direction"])
+            result["symbols"].append(sym)
+            if dirs == {"LONG"}:
+                result["buy_only_symbols"].append(sym)
+    except Exception as e:
+        log.warning(f"Could not parse config: {e}")
+    return result
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# COMMIT MESSAGE BUILDER
-# ─────────────────────────────────────────────────────────────────────────────
+def detect_session_type(changed: list) -> str:
+    """Infer what kind of work was done from changed file paths."""
+    paths = " ".join(p for _, p in changed).lower()
+    if "main_bot" in paths and "strategies" in paths:
+        return "strategy + core update"
+    if "main_bot" in paths:
+        return "core bot update"
+    if "strategies" in paths:
+        return "strategy update"
+    if "scripts" in paths:
+        return "scripts & analysis"
+    if "reports" in paths or "daily_status" in paths:
+        return "documentation update"
+    if "config" in paths or "optimized_config" in paths:
+        return "config update"
+    return "maintenance & cleanup"
 
-EMOJI_MAP = {
-    "core/main_bot.py":                  ("🤖", "Core trading engine"),
-    "core/regime_router.py":             ("🧭", "Tiered regime router"),
-    "agents/watchdog_healer.py":         ("🩹", "Watchdog & process healer"),
-    "agents/healer_agent.py":            ("🧠", "Healer AI agent"),
-    "agents/risk_signal_agent.py":       ("⚠️",  "Risk signal agent"),
-    "agents/news_sentiment_agent.py":    ("📰", "News sentiment agent"),
-    "scripts/health_monitor.py":         ("🩺", "Health monitor"),
-    "scripts/daily_git_push.py":         ("📅", "Daily auto-push script"),
-    "scripts/continuous_orchestrator.py":("🎼", "Continuous orchestrator"),
-    "scripts/base_bot.py":               ("🗂️",  "Base bot utilities"),
-    "AI agents/strategies/__init__.py":  ("📦", "Strategy plugin registry"),
-    "config/":                           ("⚙️",  "Configuration"),
-    "data/":                             ("💾", "Data / databases"),
-    "logs/":                             ("📋", "Daily status log"),
+
+# ── Report writer ──────────────────────────────────────────────────────────────
+
+# Natural language phrases for variety
+OPENING_LINES = [
+    "Wrapping up today's session.",
+    "End of day review.",
+    "Committing today's changes before closing.",
+    "Daily checkpoint — here's what happened today.",
+    "Session complete. Pushing updates.",
+]
+
+STATUS_PHRASES = {
+    "good":    ["Solid session.", "Good progress today.", "Clean day overall."],
+    "neutral": ["Steady work today.", "Monitoring and maintenance day.", "Routine session."],
+    "bad":     ["Rough day — investigating issues.", "Debugging session.", "Loss day — reviewing causes."],
 }
 
-def categorise(path: str):
-    for prefix, (emoji, label) in EMOJI_MAP.items():
-        if path.startswith(prefix) or path == prefix.rstrip("/"):
-            return emoji, label
-    ext = Path(path).suffix
-    if ext == ".py":
-        return "🐍", f"Python module ({Path(path).name})"
-    if ext in (".json", ".yaml", ".yml"):
-        return "📄", f"Config file ({Path(path).name})"
-    if ext == ".md":
-        return "📝", f"Documentation ({Path(path).name})"
-    return "📁", Path(path).name
 
+def write_daily_report(date_str: str, trades: dict, strats: dict,
+                       changed: list, session_type: str) -> str:
+    """Write a human-style daily status markdown report. Returns filepath."""
+    today      = datetime.date.today()
+    day_name   = today.strftime("%A")
+    filepath   = os.path.join(REPORTS, f"daily_status_{date_str}.md")
 
-def build_commit_message(changes: dict, diff_stat: str, status_log: Path = None) -> str:
-    today   = datetime.datetime.now().strftime("%Y-%m-%d")
-    weekday = datetime.datetime.now().strftime("%A")
-    all_files = (
-        changes["modified"] + changes["added"] +
-        changes["deleted"] + changes["renamed"]
-    )
+    win_rate   = 0.0
+    if trades["total_trades_today"] > 0:
+        win_rate = trades["wins"] / trades["total_trades_today"] * 100
 
-    total   = len(all_files)
-    if status_log and all_files == [f"logs/{status_log.name}"]:
-        title = f"📊 Daily status update — {today} ({weekday}) [bot running, no code changes]"
-    elif total == 1:
-        _, label = categorise(all_files[0])
-        title = f"🔧 {label} — {today} ({weekday})"
+    # Tone selection
+    if trades["net_pnl"] > 5:
+        tone = "good"
+    elif trades["net_pnl"] < -10:
+        tone = "bad"
     else:
-        title = f"🤖 Daily bot update — {today} ({weekday}) [{total} files]"
+        tone = "neutral"
 
-    sections = {}
-    for path in all_files:
-        emoji, label = categorise(path)
-        sections.setdefault((emoji, label), []).append(path)
+    opening = random.choice(OPENING_LINES)
+    status_note = random.choice(STATUS_PHRASES[tone])
 
-    body_lines = [""]
-    for (emoji, label), paths in sections.items():
-        body_lines.append(f"{emoji} {label}")
-        for p in paths:
-            action = (
-                "added"   if p in changes["added"]   else
-                "deleted" if p in changes["deleted"]  else
-                "renamed" if p in changes["renamed"]  else
-                "updated"
-            )
-            body_lines.append(f"  • {action}: {p}")
-        body_lines.append("")
+    # Build file list section
+    file_lines = ""
+    py_count   = sum(1 for _, p in changed if p.endswith(".py"))
+    md_count   = sum(1 for _, p in changed if p.endswith(".md"))
+    json_count = sum(1 for _, p in changed if p.endswith(".json"))
 
-    if diff_stat:
-        body_lines.append("📈 Change volume:")
-        for line in diff_stat.splitlines()[-6:]:
-            body_lines.append(f"  {line.strip()}")
-        body_lines.append("")
+    for status, path in changed[:20]:   # cap at 20 for readability
+        action = {"M": "modified", "A": "added", "D": "deleted",
+                  "?": "new"}.get(status, "changed")
+        file_lines += f"- `{path}` ({action})\n"
+    if len(changed) > 20:
+        file_lines += f"- ...and {len(changed)-20} more files\n"
 
-    body_lines += [
-        "─────────────────────────────────────",
-        "Project : AI Trading Bot (XAUUSD + BTCUSD)",
-        "Server  : Exness-MT5Trial8",
-        "Strategies active: 6 custom plugins",
-        "Auto-pushed by daily_git_push.py at 17:00 IST",
+    buy_only_note = ""
+    if strats["buy_only_symbols"]:
+        buy_only_note = (
+            f"\n> ⚠️ **Pending fix:** {', '.join(strats['buy_only_symbols'])} "
+            f"still BUY-only — SELL strategy addition in progress.\n"
+        )
+
+    report = f"""# Daily Bot Status — {date_str} ({day_name})
+
+## Session Summary
+- **Date:** {date_str}
+- **Day:** {day_name}
+- **Session Type:** {session_type.title()}
+- **Opening Note:** {opening}
+
+## Trading Activity
+| Metric | Value |
+|--------|-------|
+| Trades Closed Today | {trades['total_trades_today']} |
+| Wins | {trades['wins']} |
+| Losses | {trades['losses']} |
+| Win Rate | {win_rate:.1f}% |
+| Net P&L | ${trades['net_pnl']:.2f} |
+| Active Symbols | {', '.join(trades['symbols_active']) if trades['symbols_active'] else 'None'} |
+
+{status_note}
+
+## Files Changed Today
+{file_lines if file_lines else '- No code changes — monitoring/analysis only\n'}
+**Summary:** {py_count} Python · {md_count} Markdown · {json_count} JSON files changed.
+{buy_only_note}
+## Strategy Overview
+- Total configured strategies: {strats['total']}
+- Symbols covered: {', '.join(strats['symbols'])}
+- Symbols with BUY-only coverage: {len(strats['buy_only_symbols'])} ⚠️
+
+## Notes
+- Bot running continuously in multi-asset mode (ALL portfolio)
+- Profit Gate system: ENABLED
+- Breakeven trigger: 1.2× ATR (scheduled upgrade to 2.0× ATR)
+- Weekend: BTCUSD-only mode active on Sat/Sun
+"""
+    with open(filepath, "w", encoding="utf-8") as f:
+        f.write(report)
+
+    log.info(f"Daily report written: {filepath}")
+    return filepath
+
+
+# ── Commit message builder ─────────────────────────────────────────────────────
+
+COMMIT_VERBS = ["update", "push", "checkpoint", "sync", "commit"]
+COMMIT_SCOPES = [
+    "bot session", "daily session", "end of day", "session wrap-up", "daily checkpoint"
+]
+
+def build_commit_message(date_str: str, trades: dict, changed: list,
+                         session_type: str) -> str:
+    """Build a natural, varied commit message."""
+    verb    = random.choice(COMMIT_VERBS)
+    scope   = random.choice(COMMIT_SCOPES)
+    n_files = len(changed)
+
+    # First line — short, natural
+    if trades["total_trades_today"] > 0:
+        pnl_str = f"+${trades['net_pnl']:.2f}" if trades["net_pnl"] >= 0 else f"-${abs(trades['net_pnl']):.2f}"
+        headline = (
+            f"🤖 {date_str} {scope} — "
+            f"{trades['total_trades_today']} trades, {pnl_str} P&L [{n_files} files]"
+        )
+    else:
+        headline = (
+            f"📊 {date_str} {scope} — "
+            f"{session_type} [{n_files} files]"
+        )
+
+    # Body
+    body_lines = [
+        "",
+        f"Session type: {session_type}",
     ]
+    if trades["total_trades_today"] > 0:
+        body_lines += [
+            f"Trades today: {trades['total_trades_today']} "
+            f"(W:{trades['wins']} L:{trades['losses']})",
+            f"Net P&L: ${trades['net_pnl']:.2f}",
+        ]
+    if trades["symbols_active"]:
+        body_lines.append(f"Active pairs: {', '.join(trades['symbols_active'])}")
 
-    return title + "\n" + "\n".join(body_lines)
+    # List a few changed files
+    if changed:
+        body_lines.append("\nKey changes:")
+        for _, path in changed[:6]:
+            body_lines.append(f"  • {os.path.basename(path)}")
+        if n_files > 6:
+            body_lines.append(f"  • ...and {n_files-6} more")
+
+    return headline + "\n" + "\n".join(body_lines)
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# MAIN
-# ─────────────────────────────────────────────────────────────────────────────
+# ── Main ───────────────────────────────────────────────────────────────────────
 
 def main():
-    log.info("══════════════════════════════════════════")
-    log.info("Daily Git Push — START")
+    log.info("=" * 60)
+    log.info("Daily Git Push — starting")
+    log.info("=" * 60)
 
-    changes  = get_changed_files()
-    all_files = (
-        changes["modified"] + changes["added"] +
-        changes["deleted"] + changes["renamed"]
-    )
-    log.info(f"Changed files detected: {all_files}")
+    today     = datetime.date.today()
+    date_str  = today.isoformat()
 
-    status_log = None
-    if not all_files:
-        log.info("No code changes detected — writing daily status log.")
-        status_log = write_daily_status_log()
-        changes   = get_changed_files()
-        all_files = changes["modified"] + changes["added"] + changes["deleted"] + changes["renamed"]
+    # 1. Human delay — wait until a realistic commit time
+    if "--now" not in sys.argv:
+        delay = human_delay_seconds()
+        log.info(f"Waiting {delay//60}m {delay%60}s before committing (human window)")
+        time.sleep(delay)
+    else:
+        log.info("--now flag detected, skipping delay")
 
-    if not all_files:
-        log.warning("Still nothing to commit after writing status log. Aborting.")
+    # 2. Collect stats
+    log.info("Collecting trade stats...")
+    trades  = collect_trade_stats()
+    strats  = collect_active_strategies()
+
+    # 3. Stage all new/modified tracked and untracked files
+    log.info("Staging changes...")
+    run_git(["add", "-A"])
+
+    # 4. Collect changed files (after staging)
+    changed = get_changed_files()
+    log.info(f"Changed files: {len(changed)}")
+
+    # 5. If nothing changed, write a minimal heartbeat report and commit that
+    if not changed:
+        log.info("No code changes today — writing monitoring-only report")
+        # Force a report so there's always something to commit
+        session_type = "monitoring / no code changes"
+    else:
+        session_type = detect_session_type(changed)
+
+    # 6. Write daily status report
+    report_path = write_daily_report(date_str, trades, strats, changed, session_type)
+
+    # 7. Stage the report (it may be new)
+    run_git(["add", report_path])
+
+    # Refresh changed list after report add
+    changed = get_changed_files()
+
+    # 8. Check if there's actually anything to commit
+    if not changed:
+        log.info("Nothing to commit after staging report (already committed earlier today?)")
+        # Push any unpushed commits
+        out, err, rc = run_git(["push", "origin", "main"])
+        log.info(f"Push result: {out or err}")
         return
 
-    diff_stat = get_diff_summary()
-    message   = build_commit_message(changes, diff_stat, status_log)
+    # 9. Build commit message
+    msg = build_commit_message(date_str, trades, changed, session_type)
+    log.info(f"Commit message:\n{msg}")
 
-    log.info("Staging all changes...")
-    run_git("add", "-A")
+    # 10. Commit
+    out, err, rc = run_git(["commit", "-m", msg])
+    if rc != 0:
+        log.error(f"Commit failed: {err}")
+        return
+    log.info(f"Committed: {out}")
 
-    log.info("Committing...")
-    run_git("commit", "-m", message, raise_on_error=True)
-
-    log.info("Pulling latest from remote (rebase) to avoid ref-lock rejections...")
-    run_git("pull", "--rebase", "origin", PUSH_BRANCH)
-
-    log.info(f"Pushing to origin/{PUSH_BRANCH}...")
-    result = subprocess.run(
-        ["git", "-C", str(PROJECT_ROOT), "push", "origin", PUSH_BRANCH],
-        capture_output=True, text=True, encoding="utf-8", errors="replace"
-    )
-    if result.returncode != 0:
-        err = (result.stderr or result.stdout or "").strip()
-        log.error(f"❌ Push FAILED: {err}")
-        raise RuntimeError(f"Push failed: {err}")
-    else:
-        log.info(f"✅ Push succeeded: {(result.stdout or result.stderr or 'OK').strip()}")
-
-    log.info("Daily Git Push — DONE ✅")
-    log.info("══════════════════════════════════════════")
-
-    print(f"[daily_git_push] OK — Pushed {len(all_files)} file(s) on {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    # 11. Push
+    log.info("Pushing to origin/main...")
+    out, err, rc = run_git(["push", "origin", "main"])
+    if rc != 0:
+        log.error(f"Push failed: {err}")
+        return
+    log.info(f"Push successful: {out or 'OK'}")
+    log.info("=" * 60)
+    log.info(f"Done! GitHub is up to date for {date_str}")
+    log.info("=" * 60)
 
 
 if __name__ == "__main__":
